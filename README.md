@@ -11,7 +11,8 @@ Click it for the exact numbers, links to your official usage pages, settings, an
 
 ## Install
 
-You need macOS 13+ and the Xcode command line tools (`xcode-select --install`).
+You need macOS 13+ and the Xcode command line tools (`xcode-select --install`). `build.sh` builds for
+the architecture of your shell (Apple Silicon or Intel).
 
 ```bash
 git clone https://github.com/melodysium/claude-usage-bar.git
@@ -30,22 +31,26 @@ On first launch the Settings window opens so you can enter your monthly cap.
 
 Claude Code writes every request's token counts to JSONL files under `~/.claude/projects`.
 Every minute (configurable) the app reads the files modified this month, multiplies the tokens by
-Anthropic's published list prices (`Sources/Pricing.swift`), and adds them up. Unchanged files are
-cached, so refreshes after the first are cheap.
+Anthropic's published list prices (`Sources/Pricing.swift`), and adds them up. Files are read in
+chunks, and after the first scan only newly appended lines are read, so refreshes stay cheap even
+while a session is writing.
 
-It makes **no network requests** and never touches credentials or your account.
+It makes **no network requests** and never touches credentials or your account. The usage links in
+the menu just open your browser.
 
 ## How accurate is it?
 
 It's an estimate: a gauge, not an invoice.
 
 - Only usage logged **on this Mac** counts. Other computers, claude.ai chats and other apps don't.
-- Discounts, credits and price changes aren't reflected. Prices were last reviewed on the date in
-  `Pricing.lastReviewed`; cache writes are assumed to cost 1.25x (5 minute) or 2x (1 hour) the input price.
-- "Today" and "this month" use your Mac's calendar and time zone.
-- Messages from models missing in the price table are counted as $0 and flagged in the menu.
+- Prices were last reviewed on the date in `Pricing.lastReviewed`. Modeled: cache reads and writes
+  (1.25x for 5 minutes, 2x for 1 hour), fast mode, US-only inference (1.1x) and Haiku 5.5's long-prompt
+  tier. **Not** modeled: discounts, credits, batch pricing and per-search fees.
+- "Today" and "this month" follow your Mac's Gregorian calendar and time zone.
+- Messages from models missing in the price table (including newer ones released after the last
+  review) are counted as $0 and flagged in the menu, rather than guessed.
 
-In one check against an account's own usage figure, the estimate ran about 5% high. For official numbers see
+In one check against an account's own usage figure, the estimate ran roughly 5% high. For official numbers see
 [claude.ai/settings/usage](https://claude.ai/settings/usage) (plans) or
 [platform.claude.com/usage](https://platform.claude.com/usage) (API).
 
@@ -57,14 +62,19 @@ Click the menu bar item, then **Settings…**:
 | --- | --- | --- |
 | Monthly cap (USD) | asked on first launch | What the pie measures against. |
 | Refresh every | 1 minute | 30 seconds to 15 minutes. |
-| Claude Code logs | `$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects` | Choose another folder if yours lives elsewhere. |
+| Claude Code logs | `$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects` | Choose another folder if yours lives elsewhere. Apps launched from Finder or at login don't see shell variables like `CLAUDE_CONFIG_DIR`, so use this setting instead. |
 | Launch at login | off | Only available when running as the `.app`. |
 
 Settings are stored with `UserDefaults` (`~/Library/Preferences/com.melodysium.claude-usage-bar.plist`).
 
 ## Updating prices
 
-Edit the table in `Sources/Pricing.swift` and run `./build.sh` again.
+Edit the table in `Sources/Pricing.swift`, update `Pricing.lastReviewed`, and run `./test.sh` and `./build.sh` again.
+
+## Tests
+
+`./test.sh` compiles the pricing and scanner code with the plain-Swift checks in `Tests/main.swift`
+(streamed duplicate lines, appended and replaced files, cache-write math, price modifiers, unpriced models).
 
 ## License
 

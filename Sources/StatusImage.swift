@@ -6,6 +6,11 @@ enum Format {
     }
 }
 
+/// Brings a window of this accessory (Dock-less) app in front of other apps.
+func bringToFront() {
+    if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+}
+
 enum StatusImage {
     /// A small pie (0...1 filled clockwise from 12 o'clock) followed by `text`.
     /// Returned as a template image so macOS tints it for light/dark menu bars.
@@ -21,7 +26,9 @@ enum StatusImage {
             ring.lineWidth = 1
             ring.stroke()
             let filled = min(max(fraction, 0), 1)
-            if filled > 0 {
+            if filled >= 1 {
+                NSBezierPath(ovalIn: rect).fill()
+            } else if filled > 0 {
                 let center = NSPoint(x: rect.midX, y: rect.midY)
                 let wedge = NSBezierPath()
                 wedge.move(to: center)

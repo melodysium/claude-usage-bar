@@ -1,6 +1,6 @@
 import AppKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let scanner = UsageScanner()
@@ -9,11 +9,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let aboutWindow = AboutWindowController()
     private var timer: Timer?
     private var latest: UsageSummary?
+    private var scanInFlight = false
+    private var scanQueued = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        installMainMenu()
+        menu.delegate = self   // the dropdown is rebuilt just before it opens, never while it's showing
         item.menu = menu
         item.button?.image = StatusImage.make(fraction: 0, text: "…")
-        rebuildMenu()
+        item.button?.setAccessibilityLabel("Claude usage")
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
                                                name: Settings.changed, object: nil)
         scheduleTimer()
@@ -21,27 +25,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !Settings.isConfigured { settingsWindow.show() }   // first launch: ask for the cap
     }
 
+    /// Accessory apps show no menu bar of their own, but this makes Cmd+C/V/A/W work in our windows.
+    private func installMainMenu() {
+        let main = NSMenu()
+        func add(_ title: String, _ items: [(String, Selector, String)]) {
+            let submenu = NSMenu(title: title)
+            for (name, action, key) in items { submenu.addItem(withTitle: name, action: action, keyEquivalent: key) }
+            let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            holder.submenu = submenu
+            main.addItem(holder)
+        }
+        add("App", [("Quit Claude Usage Bar", #selector(NSApplication.terminate(_:)), "q")])
+        add("Edit", [("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
+                     ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
+        add("Window", [("Close", #selector(NSWindow.performClose(_:)), "w")])
+        NSApp.mainMenu = main
+    }
+
     // MARK: Refreshing
 
     private func scheduleTimer() {
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: Settings.refreshSeconds, repeats: true) { [weak self] _ in
-            self?.refresh()
-        }
+        let interval = Settings.refreshSeconds
+        let t = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in self?.refresh() }
+        t.tolerance = interval * 0.1
+        timer = t
     }
 
     @objc private func settingsChanged() {
         scheduleTimer()
         refresh()
+        render()   // the cap may have changed
     }
 
+    /// Scans on a background queue. Requests made while a scan runs are merged into one follow-up scan.
     @objc private func refresh() {
+        if scanInFlight { scanQueued = true; return }
+        scanInFlight = true
         let folder = Settings.logsFolder
         queue.async { [scanner, weak self] in
             let summary = scanner.summary(logsFolder: folder)
             DispatchQueue.main.async {
-                self?.latest = summary
-                self?.render()
+                guard let self = self else { return }
+                self.latest = summary
+                self.scanInFlight = false
+                self.render()
+                if self.scanQueued { self.scanQueued = false; self.refresh() }
             }
         }
     }
@@ -52,10 +81,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let s = latest else { return }
         let limit = Settings.monthlyLimit
         item.button?.image = StatusImage.make(fraction: s.month / limit, text: Format.dollars(s.today))
-        item.button?.toolTip = "Claude usage (estimated): \(Format.dollars(s.today)) today, "
-            + "\(Format.dollars(s.month)) of \(Format.dollars(limit)) this month"
-        rebuildMenu()
+        let summary = "\(Format.dollars(s.today)) today, \(Format.dollars(s.month)) of \(Format.dollars(limit)) this month"
+        item.button?.toolTip = "Claude usage (estimated): " + summary
+        item.button?.setAccessibilityLabel("Claude usage, estimated: " + summary)
     }
+
+    func menuNeedsUpdate(_ menu: NSMenu) { rebuildMenu() }
 
     private func rebuildMenu() {
         menu.removeAllItems()
@@ -66,9 +97,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !s.logsFolderFound {
                 addInfo("No Claude Code logs found at \(Settings.logsFolder.path)")
             }
+            let percent = min((s.month / limit * 100).rounded(), 9999)
             addInfo("Today: \(String(format: "$%.2f", s.today))")
-            addInfo("This month: \(String(format: "$%.2f", s.month)) of \(String(format: "$%.0f", limit)) "
-                    + "(\(Int((s.month / limit * 100).rounded()))%)")
+            addInfo("This month: \(String(format: "$%.2f", s.month)) of \(Format.dollars(limit)) (\(Int(percent))%)")
             if s.unpricedMessages > 0 {
                 addInfo("⚠︎ \(s.unpricedMessages) messages used models with no known price (counted as $0)")
             }

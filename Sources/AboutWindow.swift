@@ -2,31 +2,31 @@ import AppKit
 
 final class AboutWindowController: NSObject {
     private var window: NSWindow?
-    private let textView = NSTextView()
+    private var textView = NSTextView()
 
     func show() {
         if window == nil { build() }
         textView.textStorage?.setAttributedString(content())
-        NSApp.activate(ignoringOtherApps: true)
+        bringToFront()
         window?.makeKeyAndOrderFront(nil)
     }
 
     private func build() {
-        let scroll = NSScrollView()
-        scroll.hasVerticalScroller = true
+        let scroll = NSTextView.scrollableTextView()
         scroll.drawsBackground = false
-        scroll.documentView = textView
+        textView = scroll.documentView as! NSTextView
         textView.isEditable = false
         textView.drawsBackground = false
         textView.textContainerInset = NSSize(width: 8, height: 8)
-        textView.autoresizingMask = [.width]
         scroll.translatesAutoresizingMaskIntoConstraints = false
 
         let reveal = NSButton(title: "Reveal App in Finder", target: self, action: #selector(revealApp))
         let logs = NSButton(title: "Open Logs Folder", target: self, action: #selector(openLogs))
         let close = NSButton(title: "Close", target: self, action: #selector(closeWindow))
         close.keyEquivalent = "\r"
-        let buttons = NSStackView(views: [reveal, logs, NSView(), close])
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
+        let buttons = NSStackView(views: [reveal, logs, spacer, close])
         buttons.translatesAutoresizingMaskIntoConstraints = false
 
         let root = NSView()
@@ -85,12 +85,13 @@ final class AboutWindowController: NSObject {
             + "• The pie is this month's total ÷ your monthly cap (set in Settings…). "
             + "The number beside it is today's total.\n"
             + "• It makes no network requests and never touches credentials or your account. "
-            + "It only reads those local log files.\n")
+            + "It only reads those local log files. (The links below open in your browser.)\n")
 
         heading("HOW ACCURATE IS IT?")
         add("These are estimates, a gauge rather than an invoice:\n"
             + "• Only usage logged on this Mac counts: not other computers, chats on claude.ai, or other apps.\n"
-            + "• Discounts, credits and price changes aren't reflected (prices last reviewed \(Pricing.lastReviewed)).\n"
+            + "• Prices were last reviewed \(Pricing.lastReviewed). Fast mode, US-only inference and Haiku 5.5's "
+            + "long-prompt tier are included; discounts, credits, batch pricing and per-search fees are not.\n"
             + "• \"This month\" and \"today\" follow your Mac's calendar and time zone.\n"
             + "For official numbers, check:\n")
         linkLine("→ Claude plan usage (claude.ai/settings/usage)", Settings.claudeUsageURL)
@@ -98,6 +99,8 @@ final class AboutWindowController: NSObject {
 
         heading("WHERE THINGS LIVE")
         add("App: \(appPath)\nReading logs from: \(Settings.logsFolder.path)\nSettings file: \(prefs)\n")
+        add("(Launched from Finder or at login, the app doesn't see shell variables such as CLAUDE_CONFIG_DIR. "
+            + "Use Settings… to pick a different logs folder.)\n", .systemFont(ofSize: 11), color: .secondaryLabelColor)
 
         heading("SOURCE")
         linkLine("github.com/melodysium/claude-usage-bar (MIT license)", Settings.sourceURL)

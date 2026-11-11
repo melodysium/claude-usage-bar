@@ -5,6 +5,9 @@ enum Settings {
     static let changed = Notification.Name("ClaudeUsageBarSettingsChanged")
 
     static let suggestedLimit = 100.0
+    /// Anything outside this range (or NaN/infinite) is rejected, so a typo can't break the pie or the percentage.
+    static let limitRange = 0.01...1_000_000_000.0
+    static func isValidLimit(_ value: Double) -> Bool { value.isFinite && limitRange.contains(value) }
     static let defaultRefreshSeconds: TimeInterval = 60
     static let refreshChoices: [(label: String, seconds: TimeInterval)] = [
         ("30 seconds", 30), ("1 minute", 60), ("5 minutes", 300), ("15 minutes", 900),
@@ -23,9 +26,13 @@ enum Settings {
     static var monthlyLimit: Double {
         get {
             let v = defaults.double(forKey: Key.limit)
-            return v > 0 ? v : suggestedLimit
+            return isValidLimit(v) ? v : suggestedLimit
         }
-        set { defaults.set(newValue, forKey: Key.limit); announce() }
+        set {
+            guard isValidLimit(newValue) else { return }
+            defaults.set(newValue, forKey: Key.limit)
+            announce()
+        }
     }
 
     static var refreshSeconds: TimeInterval {

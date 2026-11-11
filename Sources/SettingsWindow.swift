@@ -7,11 +7,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private let refreshPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let logsLabel = NSTextField(labelWithString: "")
     private let loginCheckbox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
+    private let numberFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.locale = .current
+        f.maximumFractionDigits = 2
+        f.isLenient = true
+        return f
+    }()
 
     func show() {
         if window == nil { build() }
         syncControls()
-        NSApp.activate(ignoringOtherApps: true)
+        bringToFront()
         window?.makeKeyAndOrderFront(nil)
     }
 
@@ -40,8 +48,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         loginCheckbox.isEnabled = Bundle.main.bundleURL.pathExtension == "app"
 
         let limitNote = Self.note(
-            "The pie fills as this month's estimated spend approaches this amount. "
-            + "Find your own cap or plan usage at ",
+            "The pie fills as this month's estimated spend approaches this amount "
+            + "(new installs start at $100). Find your own cap or plan usage at ",
             link: ("claude.ai/settings/usage", Settings.claudeUsageURL))
         let logsNote = Self.note("Where Claude Code stores its session logs. Reset uses the default location.")
 
@@ -100,15 +108,17 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     // MARK: State
 
     private func syncControls() {
-        limitField.stringValue = String(format: "%g", Settings.monthlyLimit)
+        limitField.stringValue = numberFormatter.string(from: NSNumber(value: Settings.monthlyLimit)) ?? ""
         refreshPopup.selectItem(at: Settings.refreshChoices.firstIndex { $0.seconds == Settings.refreshSeconds } ?? 1)
         logsLabel.stringValue = Settings.logsFolder.path
-        loginCheckbox.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        let login = SMAppService.mainApp.status
+        loginCheckbox.state = (login == .enabled || login == .requiresApproval) ? .on : .off
     }
 
     @objc private func commitLimit() {
-        let cleaned = limitField.stringValue.replacingOccurrences(of: "$", with: "").replacingOccurrences(of: ",", with: "")
-        if let value = Double(cleaned.trimmingCharacters(in: .whitespaces)), value > 0 {
+        let cleaned = limitField.stringValue.replacingOccurrences(of: "$", with: "").trimmingCharacters(in: .whitespaces)
+        if let value = numberFormatter.number(from: cleaned)?.doubleValue,
+           Settings.isValidLimit(value), value != Settings.monthlyLimit {
             Settings.monthlyLimit = value
         }
         syncControls()   // snaps invalid input back to the saved value
@@ -137,8 +147,30 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     }
 
     @objc private func loginChanged() {
+        if loginCheckbox.state == .on, Bundle.main.bundlePath.contains("/build/") {
+            let alert = NSAlert()
+            alert.messageText = "Move the app first"
+            alert.informativeText = "This copy is inside a build folder. Drag \"Claude Usage Bar.app\" to ~/Applications "
+                + "(or /Applications), open it from there, then turn this on, so the login item doesn't break "
+                + "when you rebuild."
+            alert.runModal()
+            syncControls()
+            return
+        }
         do {
-            if loginCheckbox.state == .on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            if loginCheckbox.state == .on {
+                try SMAppService.mainApp.register()
+                if SMAppService.mainApp.status == .requiresApproval {
+                    let alert = NSAlert()
+                    alert.messageText = "Approve the login item"
+                    alert.informativeText = "macOS needs your OK: System Settings → General → Login Items."
+                    alert.addButton(withTitle: "Open Login Items")
+                    alert.addButton(withTitle: "Later")
+                    if alert.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
+                }
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
         } catch {
             let alert = NSAlert(error: error)
             alert.messageText = "Couldn't change the login item"
@@ -153,6 +185,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     func windowWillClose(_ notification: Notification) {
         window?.makeFirstResponder(nil)   // commits a half-typed cap
-        commitLimit()
+        // Closing the first-launch window accepts the suggested cap, so the app doesn't keep asking.
+        if !Settings.isConfigured { Settings.monthlyLimit = Settings.monthlyLimit }
     }
 }

@@ -81,6 +81,36 @@ let expected = (1000 * 0.1 + 1000 * 0.5) / 1e6
     + (2.0 * 2 + 1000 * 10) * 1.1 / 1e6
 check(close(s.today, expected), "price modifiers: got \(s.today), want \(expected)")
 
+// Edge cases in the chunked reader, in a fresh folder.
+let root2 = FileManager.default.temporaryDirectory.appendingPathComponent("cub-tests2-\(UUID().uuidString)")
+try FileManager.default.createDirectory(at: root2, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: root2) }
+let big = root2.appendingPathComponent("big.jsonl")
+let chunk = 4 * 1024 * 1024
+let target = line("straddle", output: 100)
+// A filler line that ends 14 bytes before the 4 MiB chunk boundary, so the real line below straddles it.
+let filler = String(repeating: "x", count: chunk - 15) + "\n"
+try (filler + target + "\n").write(to: big, atomically: true, encoding: .utf8)
+let scanner2 = UsageScanner()
+var s2 = scanner2.summary(logsFolder: root2)
+check(close(s2.today, (2.0 * 2 + 100 * 10) / 1e6), "line straddling the chunk boundary is parsed: \(s2.today)")
+
+// A last line without its newline isn't counted until it's complete (it may still be mid-write).
+let partial = root2.appendingPathComponent("partial.jsonl")
+try (line("p1", output: 10) + "\n" + line("p2", output: 20)).write(to: partial, atomically: true, encoding: .utf8)
+let before = scanner2.summary(logsFolder: root2).today
+let handle = try FileHandle(forWritingTo: partial)
+handle.seekToEndOfFile(); handle.write(Data("\n".utf8)); try handle.close()
+s2 = scanner2.summary(logsFolder: root2)
+check(close(s2.today - before, (2.0 * 2 + 20 * 10) / 1e6), "partial last line counted once it is complete: \(s2.today - before)")
+
+// Cross-file: the larger-output copy sits in a later file and must win.
+let early = root2.appendingPathComponent("a-early.jsonl"), late = root2.appendingPathComponent("z-late.jsonl")
+try (line("dup", output: 10) + "\n").write(to: early, atomically: true, encoding: .utf8)
+try (line("dup", output: 500) + "\n").write(to: late, atomically: true, encoding: .utf8)
+let withDup = scanner2.summary(logsFolder: root2).today - s2.today
+check(close(withDup, (2.0 * 2 + 500 * 10) / 1e6), "largest-output copy wins across files: \(withDup)")
+
 // Missing folder.
 check(!scanner.summary(logsFolder: root.appendingPathComponent("nope")).logsFolderFound, "missing folder reported")
 

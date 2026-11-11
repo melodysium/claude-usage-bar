@@ -13,25 +13,21 @@ struct UsageSummary {
 /// Not thread-safe: call from one serial queue.
 final class UsageScanner {
     private struct Entry {
-        let key: String
-        let day: String
+        let date: Date
+        let output: Double
         let cost: Double?   // nil = model has no known price
     }
 
     private struct CachedFile {
-        let modified: Date
-        let size: Int
-        let entries: [Entry]
+        var identity: NSObjectProtocol?   // changes if the file is replaced rather than appended to
+        var modified = Date.distantPast
+        var size = -1
+        /// Bytes already parsed: only complete lines, so appends are picked up without re-reading.
+        var offset: UInt64 = 0
+        var entries: [String: Entry] = [:]
     }
 
     private var cache: [String: CachedFile] = [:]
-
-    private let dayFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
     private let isoFractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -39,83 +35,136 @@ final class UsageScanner {
     }()
     private let isoPlain = ISO8601DateFormatter()
 
-    func summary(logsFolder: URL) -> UsageSummary {
+    func summary(logsFolder: URL, now: Date = Date()) -> UsageSummary {
         var result = UsageSummary()
-        let calendar = Calendar.current
-        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: Date()))!
-        let today = dayFormatter.string(from: Date())
-        let monthPrefix = String(today.prefix(7))
+        result.updated = now
 
-        guard let files = FileManager.default.enumerator(
-            at: logsFolder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]
-        ) else {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: logsFolder.path, isDirectory: &isDirectory), isDirectory.boolValue,
+              let files = FileManager.default.enumerator(
+                at: logsFolder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey])
+        else {
             result.logsFolderFound = false
             return result
         }
 
-        var unique: [String: Entry] = [:]   // resumed sessions can repeat a message across files
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone.autoupdatingCurrent
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
+        let todayStart = calendar.startOfDay(for: now)
+
+        var merged: [String: Entry] = [:]
         var seenPaths = Set<String>()
         for case let url as URL in files where url.pathExtension == "jsonl" {
-            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey])
+            // A file untouched since before this month can't hold this month's messages.
             guard let modified = values?.contentModificationDate, modified >= monthStart else { continue }
             let size = values?.fileSize ?? 0
             seenPaths.insert(url.path)
-            if let hit = cache[url.path], hit.modified == modified, hit.size == size {
-                for e in hit.entries { unique[e.key] = e }
-            } else {
-                let entries = autoreleasepool { parse(url) }
-                cache[url.path] = CachedFile(modified: modified, size: size, entries: entries)
-                for e in entries { unique[e.key] = e }
+
+            var file = cache[url.path] ?? CachedFile()
+            let identity = values?.fileResourceIdentifier
+            let replaced = file.identity.map { !$0.isEqual(identity) } ?? false
+            if replaced || size < Int(file.offset) { file = CachedFile() }   // replaced or truncated: start over
+            file.identity = identity
+            if file.modified != modified || file.size != size {
+                read(url, into: &file)
+                file.modified = modified
+                file.size = size
+            }
+            cache[url.path] = file
+
+            // A request is logged on several lines (one per content block) and resumed sessions can
+            // repeat it in other files. Keep the version with the most output tokens: the final one.
+            for (key, entry) in file.entries {
+                if let existing = merged[key], existing.output >= entry.output { continue }
+                merged[key] = entry
             }
         }
         cache = cache.filter { seenPaths.contains($0.key) }
 
-        for e in unique.values where e.day.hasPrefix(monthPrefix) {
-            guard let cost = e.cost else { result.unpricedMessages += 1; continue }
+        for entry in merged.values where entry.date >= monthStart {
+            guard let cost = entry.cost else { result.unpricedMessages += 1; continue }
             result.month += cost
-            if e.day == today { result.today += cost }
+            if entry.date >= todayStart { result.today += cost }
         }
         return result
     }
 
-    private func parse(_ file: URL) -> [Entry] {
-        guard let data = try? Data(contentsOf: file) else { return [] }
-        let marker = Data("\"usage\"".utf8)
-        var entries: [Entry] = []
-        for line in data.split(separator: UInt8(ascii: "\n")) {
-            guard line.range(of: marker) != nil,   // cheap filter before JSON parsing
-                  let obj = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
-                  obj["type"] as? String == "assistant",
-                  let message = obj["message"] as? [String: Any],
-                  let model = message["model"] as? String, model != "<synthetic>",
-                  let usage = message["usage"] as? [String: Any],
-                  let stamp = obj["timestamp"] as? String,
-                  let date = isoFractional.date(from: stamp) ?? isoPlain.date(from: stamp)
-            else { continue }
+    // MARK: Parsing
 
-            func tokens(_ dict: [String: Any], _ key: String) -> Double {
-                (dict[key] as? NSNumber)?.doubleValue ?? 0
-            }
-            let output = tokens(usage, "output_tokens")
-            var write5m = 0.0, write1h = 0.0
-            if let created = usage["cache_creation"] as? [String: Any] {
-                write5m = tokens(created, "ephemeral_5m_input_tokens")
-                write1h = tokens(created, "ephemeral_1h_input_tokens")
-            } else {
-                write5m = tokens(usage, "cache_creation_input_tokens")
-            }
+    /// Parses complete lines from `file.offset` to the end of the file, in bounded chunks.
+    private func read(_ url: URL, into file: inout CachedFile) {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return }
+        defer { try? handle.close() }
+        guard (try? handle.seek(toOffset: file.offset)) != nil else { return }
 
-            var cost: Double?
-            if let p = Pricing.price(for: model) {
-                cost = (tokens(usage, "input_tokens") * p.input
-                    + output * p.output
-                    + tokens(usage, "cache_read_input_tokens") * p.cacheRead
-                    + write5m * p.input * Pricing.cacheWrite5mMultiplier
-                    + write1h * p.input * Pricing.cacheWrite1hMultiplier) / 1_000_000
+        let newline = UInt8(ascii: "\n")
+        var pending = Data()
+        var finished = false
+        while !finished {
+            autoreleasepool {
+                guard let chunk = try? handle.read(upToCount: 4 * 1024 * 1024), !chunk.isEmpty else {
+                    finished = true
+                    return
+                }
+                pending.append(chunk)
+                guard let lastNewline = pending.lastIndex(of: newline) else { return }
+                let complete = pending[pending.startIndex...lastNewline]
+                for line in complete.split(separator: newline) {
+                    if let (key, entry) = parse(line: Data(line)) {
+                        if let existing = file.entries[key], existing.output >= entry.output { continue }
+                        file.entries[key] = entry
+                    }
+                }
+                file.offset += UInt64(complete.count)
+                pending = Data(pending[(lastNewline + 1)...])
             }
-            let id = (obj["requestId"] as? String) ?? (message["id"] as? String) ?? UUID().uuidString
-            entries.append(Entry(key: "\(id)#\(Int(output))", day: dayFormatter.string(from: date), cost: cost))
         }
-        return entries
+    }
+
+    private func parse(line: Data) -> (String, Entry)? {
+        guard line.range(of: Data("\"usage\"".utf8)) != nil,   // cheap filter before JSON parsing
+              let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+              obj["type"] as? String == "assistant",
+              let message = obj["message"] as? [String: Any],
+              let model = message["model"] as? String, model != "<synthetic>",
+              let usage = message["usage"] as? [String: Any],
+              let stamp = obj["timestamp"] as? String,
+              let date = isoFractional.date(from: stamp) ?? isoPlain.date(from: stamp)
+        else { return nil }
+
+        func tokens(_ dict: [String: Any], _ key: String) -> Double {
+            (dict[key] as? NSNumber)?.doubleValue ?? 0
+        }
+        let key = (obj["requestId"] as? String) ?? (message["id"] as? String) ?? UUID().uuidString
+        let output = tokens(usage, "output_tokens")
+
+        guard let price = Pricing.price(for: model) else {
+            return (key, Entry(date: date, output: output, cost: nil))
+        }
+
+        let input = tokens(usage, "input_tokens")
+        let cacheRead = tokens(usage, "cache_read_input_tokens")
+        var write5m = 0.0, write1h = 0.0
+        let writeTotal = tokens(usage, "cache_creation_input_tokens")
+        if let created = usage["cache_creation"] as? [String: Any] {
+            write5m = tokens(created, "ephemeral_5m_input_tokens")
+            write1h = tokens(created, "ephemeral_1h_input_tokens")
+        }
+        write5m += max(0, writeTotal - write5m - write1h)   // anything the breakdown doesn't account for
+
+        var rates = (input: price.input, output: price.output, cacheRead: price.cacheRead)
+        if let tier = price.longPrompt, input + cacheRead + write5m + write1h > tier.threshold {
+            rates = (tier.input, tier.output, tier.cacheRead)
+        }
+        var cost = (input * rates.input
+                    + output * rates.output
+                    + cacheRead * rates.cacheRead
+                    + write5m * rates.input * Pricing.cacheWrite5mMultiplier
+                    + write1h * rates.input * Pricing.cacheWrite1hMultiplier) / 1_000_000
+        if let fast = price.fastMultiplier, usage["speed"] as? String == "fast" { cost *= fast }
+        if usage["inference_geo"] as? String == "us" { cost *= Pricing.usOnlyInferenceMultiplier }
+        return (key, Entry(date: date, output: output, cost: cost))
     }
 }

@@ -1,0 +1,158 @@
+import AppKit
+import ServiceManagement
+
+final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
+    private var window: NSWindow?
+    private let limitField = NSTextField()
+    private let refreshPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let logsLabel = NSTextField(labelWithString: "")
+    private let loginCheckbox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
+
+    func show() {
+        if window == nil { build() }
+        syncControls()
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: Layout
+
+    private func build() {
+        limitField.alignment = .right
+        limitField.delegate = self
+        limitField.target = self
+        limitField.action = #selector(commitLimit)
+        limitField.widthAnchor.constraint(equalToConstant: 90).isActive = true
+
+        refreshPopup.addItems(withTitles: Settings.refreshChoices.map { $0.label })
+        refreshPopup.target = self
+        refreshPopup.action = #selector(refreshChanged)
+
+        logsLabel.lineBreakMode = .byTruncatingMiddle
+        logsLabel.widthAnchor.constraint(equalToConstant: 200).isActive = true
+        let choose = NSButton(title: "Choose…", target: self, action: #selector(chooseLogs))
+        let reset = NSButton(title: "Reset", target: self, action: #selector(resetLogs))
+        let logsRow = NSStackView(views: [logsLabel, choose, reset])
+        logsRow.spacing = 8
+
+        loginCheckbox.target = self
+        loginCheckbox.action = #selector(loginChanged)
+        loginCheckbox.isEnabled = Bundle.main.bundleURL.pathExtension == "app"
+
+        let limitNote = Self.note(
+            "The pie fills as this month's estimated spend approaches this amount. "
+            + "Find your own cap or plan usage at ",
+            link: ("claude.ai/settings/usage", Settings.claudeUsageURL))
+        let logsNote = Self.note("Where Claude Code stores its session logs. Reset uses the default location.")
+
+        let grid = NSGridView(views: [
+            [Self.label("Monthly cap (USD)"), limitField],
+            [NSGridCell.emptyContentView, limitNote],
+            [Self.label("Refresh every"), refreshPopup],
+            [Self.label("Claude Code logs"), logsRow],
+            [NSGridCell.emptyContentView, logsNote],
+            [NSGridCell.emptyContentView, loginCheckbox],
+        ])
+        grid.rowSpacing = 10
+        grid.columnSpacing = 12
+        grid.column(at: 0).xPlacement = .trailing
+        grid.translatesAutoresizingMaskIntoConstraints = false
+
+        let content = NSView()
+        content.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            grid.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
+        ])
+
+        let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        w.title = "Claude Usage Bar Settings"
+        w.isReleasedWhenClosed = false
+        w.delegate = self
+        w.contentView = content
+        content.layoutSubtreeIfNeeded()
+        w.setContentSize(content.fittingSize)
+        w.center()
+        window = w
+    }
+
+    private static func label(_ text: String) -> NSTextField { NSTextField(labelWithString: text) }
+
+    private static func note(_ text: String, link: (String, URL)? = nil) -> NSTextField {
+        let attributed = NSMutableAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        if let (title, url) = link {
+            attributed.append(NSAttributedString(string: title, attributes: [
+                .font: NSFont.systemFont(ofSize: 11), .link: url,
+            ]))
+        }
+        let field = NSTextField(wrappingLabelWithString: "")
+        field.attributedStringValue = attributed
+        field.allowsEditingTextAttributes = true
+        field.isSelectable = true
+        field.preferredMaxLayoutWidth = 300
+        return field
+    }
+
+    // MARK: State
+
+    private func syncControls() {
+        limitField.stringValue = String(format: "%g", Settings.monthlyLimit)
+        refreshPopup.selectItem(at: Settings.refreshChoices.firstIndex { $0.seconds == Settings.refreshSeconds } ?? 1)
+        logsLabel.stringValue = Settings.logsFolder.path
+        loginCheckbox.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    @objc private func commitLimit() {
+        let cleaned = limitField.stringValue.replacingOccurrences(of: "$", with: "").replacingOccurrences(of: ",", with: "")
+        if let value = Double(cleaned.trimmingCharacters(in: .whitespaces)), value > 0 {
+            Settings.monthlyLimit = value
+        }
+        syncControls()   // snaps invalid input back to the saved value
+    }
+
+    @objc private func refreshChanged() {
+        let index = refreshPopup.indexOfSelectedItem
+        if index >= 0 { Settings.refreshSeconds = Settings.refreshChoices[index].seconds }
+    }
+
+    @objc private func chooseLogs() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.directoryURL = Settings.logsFolder
+        panel.message = "Choose the folder containing Claude Code's project logs"
+        panel.begin { [weak self] response in
+            if response == .OK, let url = panel.url { Settings.customLogsFolder = url.path }
+            self?.syncControls()
+        }
+    }
+
+    @objc private func resetLogs() {
+        Settings.customLogsFolder = nil
+        syncControls()
+    }
+
+    @objc private func loginChanged() {
+        do {
+            if loginCheckbox.state == .on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = "Couldn't change the login item"
+            alert.runModal()
+        }
+        syncControls()
+    }
+
+    // MARK: Delegates
+
+    func controlTextDidEndEditing(_ obj: Notification) { commitLimit() }
+
+    func windowWillClose(_ notification: Notification) {
+        window?.makeFirstResponder(nil)   // commits a half-typed cap
+        commitLimit()
+    }
+}

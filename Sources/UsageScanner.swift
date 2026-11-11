@@ -68,9 +68,11 @@ final class UsageScanner {
             if replaced || size < Int(file.offset) { file = CachedFile() }   // replaced or truncated: start over
             file.identity = identity
             if file.modified != modified || file.size != size {
-                read(url, into: &file)
-                file.modified = modified
-                file.size = size
+                // Only stamp the file as up to date if the read worked, so a failed read is retried next scan.
+                if read(url, into: &file) {
+                    file.modified = modified
+                    file.size = size
+                }
             }
             cache[url.path] = file
 
@@ -94,10 +96,11 @@ final class UsageScanner {
     // MARK: Parsing
 
     /// Parses complete lines from `file.offset` to the end of the file, in bounded chunks.
-    private func read(_ url: URL, into file: inout CachedFile) {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return }
+    @discardableResult
+    private func read(_ url: URL, into file: inout CachedFile) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }
-        guard (try? handle.seek(toOffset: file.offset)) != nil else { return }
+        guard (try? handle.seek(toOffset: file.offset)) != nil else { return false }
 
         let newline = UInt8(ascii: "\n")
         var pending = Data()
@@ -121,6 +124,7 @@ final class UsageScanner {
                 pending = Data(pending[(lastNewline + 1)...])
             }
         }
+        return true
     }
 
     private func parse(line: Data) -> (String, Entry)? {

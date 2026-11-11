@@ -28,6 +28,8 @@ enum Pricing {
     /// Requests with `inference_geo: "us"` cost 1.1x on every token category.
     static let usOnlyInferenceMultiplier = 1.1
 
+    /// Cache-read prices are set per model on the pricing page, not a fixed fraction of the input price
+    /// (for example Fable 5 is 0.1x, Fable 5.1 and 5.2 are 0.025x, Sonnet 5.5 is 0.05x): copy them row by row.
     static let table: [String: ModelPrice] = {
         let fable52 = ModelPrice(input: 8, output: 40, cacheRead: 0.2, fastMultiplier: 2)
         let fable51 = ModelPrice(input: 10, output: 50, cacheRead: 0.25)

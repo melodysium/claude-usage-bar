@@ -27,6 +27,7 @@ final class AboutWindowController: NSObject {
         let spacer = NSView()
         spacer.setContentHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
         let buttons = NSStackView(views: [reveal, logs, spacer, close])
+        buttons.distribution = .fill   // lets the spacer push Close to the right edge
         buttons.translatesAutoresizingMaskIntoConstraints = false
 
         let root = NSView()

@@ -8,7 +8,8 @@ enum Format {
 
 /// Brings a window of this accessory (Dock-less) app in front of other apps.
 func bringToFront() {
-    if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+    // The cooperative NSApp.activate() can leave the first-launch Settings window behind other apps on macOS 14+.
+    NSApp.activate(ignoringOtherApps: true)
 }
 
 enum StatusImage {

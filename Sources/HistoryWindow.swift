@@ -72,7 +72,7 @@ private struct HistoryView: View {
                 .chartYAxis {
                     AxisMarks { value in
                         AxisGridLine()
-                        AxisValueLabel { if let v = value.as(Double.self) { Text(Format.dollars(v, cents: false)) } }
+                        AxisValueLabel { if let v = value.as(Double.self) { Text(Format.dollars(v, centsBelow: 0)) } }
                     }
                 }
                 .frame(height: 200)

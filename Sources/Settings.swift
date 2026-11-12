@@ -18,14 +18,28 @@ enum Settings {
         static let limit = "monthlyLimit"
         static let refresh = "refreshSeconds"
         static let logs = "logsFolder"
-        static let cents = "showCents"
+        static let centsBelow = "centsBelowIndex"
     }
 
-    /// Whether dollar amounts show cents ($12.34) or round to whole dollars ($12). On unless turned off.
-    static var showCents: Bool {
-        get { defaults.object(forKey: Key.cents) as? Bool ?? true }
-        set { defaults.set(newValue, forKey: Key.cents); announce() }
+    /// "Show cents below $X": amounts under X show cents ($12.34), the rest round to whole dollars ($123).
+    /// 0 never shows cents and ∞ always does. The default, $100, is how the app behaved before this was a setting.
+    static let centsBelowChoices: [Double] = [0, 1, 10, 100, 1000, .infinity]
+    static let defaultCentsBelowIndex = 3
+
+    /// Stored as a position in `centsBelowChoices` rather than a number, so ∞ needs no special encoding.
+    static var centsBelowIndex: Int {
+        get {
+            let v = defaults.object(forKey: Key.centsBelow) as? Int ?? defaultCentsBelowIndex
+            return centsBelowChoices.indices.contains(v) ? v : defaultCentsBelowIndex
+        }
+        set {
+            guard centsBelowChoices.indices.contains(newValue) else { return }
+            defaults.set(newValue, forKey: Key.centsBelow)
+            announce()
+        }
     }
+
+    static var centsBelow: Double { centsBelowChoices[centsBelowIndex] }
 
     /// False until the user has saved a monthly cap once (the app then opens Settings).
     static var isConfigured: Bool { defaults.object(forKey: Key.limit) != nil }

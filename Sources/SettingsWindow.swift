@@ -6,7 +6,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private let limitField = NSTextField()
     private let refreshPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let logsLabel = NSTextField(labelWithString: "")
-    private let centsCheckbox = NSButton(checkboxWithTitle: "Show cents ($12.34 instead of $12)", target: nil, action: nil)
+    private let centsSlider = NSSlider(value: Double(Settings.defaultCentsBelowIndex), minValue: 0,
+                                        maxValue: Double(Settings.centsBelowChoices.count - 1), target: nil, action: nil)
+    private let centsValueLabel = NSTextField(labelWithString: "")
+    private let easterEgg = SettingsWindowController.makeEasterEgg()
+    private var grid: NSGridView?
     private let loginCheckbox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
     private let numberFormatter: NumberFormatter = {
         let f = NumberFormatter()
@@ -48,8 +52,18 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         loginCheckbox.action = #selector(loginChanged)
         loginCheckbox.isEnabled = Bundle.main.bundleURL.pathExtension == "app"
 
-        centsCheckbox.target = self
-        centsCheckbox.action = #selector(centsChanged)
+        centsSlider.numberOfTickMarks = Settings.centsBelowChoices.count
+        centsSlider.allowsTickMarkValuesOnly = true
+        centsSlider.target = self
+        centsSlider.action = #selector(centsChanged)
+        centsSlider.widthAnchor.constraint(equalToConstant: 130).isActive = true
+        centsValueLabel.alignment = .left
+        centsValueLabel.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        centsValueLabel.widthAnchor.constraint(equalToConstant: 80).isActive = true
+        let centsRow = NSStackView(views: [centsSlider, centsValueLabel])
+        centsRow.spacing = 8
+        let centsNote = Self.note("Amounts under this show cents ($12.34); larger ones round to whole dollars ($123). "
+                                  + "$0 never shows cents, ∞ always does.")
 
         let limitNote = Self.note(
             "The pie fills as this month's estimated spend approaches this amount "
@@ -60,12 +74,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let grid = NSGridView(views: [
             [Self.label("Monthly cap (USD)"), limitField],
             [NSGridCell.emptyContentView, limitNote],
-            [NSGridCell.emptyContentView, centsCheckbox],
+            [Self.label("Show cents below"), centsRow],
+            [NSGridCell.emptyContentView, centsNote],
+            [NSGridCell.emptyContentView, easterEgg],
             [Self.label("Refresh every"), refreshPopup],
             [Self.label("Claude Code logs"), logsRow],
             [NSGridCell.emptyContentView, logsNote],
             [NSGridCell.emptyContentView, loginCheckbox],
         ])
+        self.grid = grid
         grid.rowSpacing = 10
         grid.columnSpacing = 12
         grid.column(at: 0).xPlacement = .trailing
@@ -85,6 +102,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.contentView = content
+        showEasterEgg(Settings.centsBelow == .infinity)
         content.layoutSubtreeIfNeeded()
         w.setContentSize(content.fittingSize)
         w.center()
@@ -114,7 +132,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     private func syncControls() {
         limitField.stringValue = numberFormatter.string(from: NSNumber(value: Settings.monthlyLimit)) ?? ""
-        centsCheckbox.state = Settings.showCents ? .on : .off
+        centsSlider.integerValue = Settings.centsBelowIndex
+        centsValueLabel.stringValue = Format.centsThreshold(Settings.centsBelow)
+        showEasterEgg(Settings.centsBelow == .infinity)
         refreshPopup.selectItem(at: Settings.refreshChoices.firstIndex { $0.seconds == Settings.refreshSeconds } ?? 1)
         logsLabel.stringValue = Settings.logsFolder.path
         let login = SMAppService.mainApp.status
@@ -131,7 +151,41 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     }
 
     @objc private func centsChanged() {
-        Settings.showCents = centsCheckbox.state == .on
+        Settings.centsBelowIndex = centsSlider.integerValue
+        syncControls()
+    }
+
+    // MARK: Easter egg
+
+    /// Shown only when "always show cents" (∞) is picked: a tiny, half-see-through confused face and a question.
+    private static func makeEasterEgg() -> NSView {
+        let text = NSTextField(labelWithString: "why are you like this?")
+        text.font = NSFontManager.shared.convert(NSFont.systemFont(ofSize: 11), toHaveTrait: .italicFontMask)
+        text.textColor = .secondaryLabelColor
+        let row = NSStackView(views: [text])
+        row.spacing = 6
+        if let image = Bundle.main.image(forResource: "huh") {
+            let face = NSImageView(image: image)
+            face.alphaValue = 0.5
+            face.imageScaling = .scaleProportionallyUpOrDown
+            face.toolTip = "???"
+            face.widthAnchor.constraint(equalToConstant: 24).isActive = true
+            face.heightAnchor.constraint(equalToConstant: 24).isActive = true
+            row.insertArrangedSubview(face, at: 0)
+        }
+        return row
+    }
+
+    private func showEasterEgg(_ visible: Bool) {
+        guard let grid = grid, let row = (0..<grid.numberOfRows).first(where: { grid.cell(atColumnIndex: 1, rowIndex: $0).contentView === easterEgg }),
+              grid.row(at: row).isHidden == visible else { return }
+        grid.row(at: row).isHidden = !visible
+        // Grow or shrink the window to fit, keeping its top edge where it is.
+        guard let window = window, let content = window.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let oldTop = window.frame.maxY
+        window.setContentSize(content.fittingSize)
+        window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: oldTop))
     }
 
     @objc private func refreshChanged() {

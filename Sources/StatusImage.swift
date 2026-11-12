@@ -1,12 +1,5 @@
 import AppKit
 
-enum Format {
-    /// "$12.34", or "$12" when cents are turned off in Settings.
-    static func dollars(_ value: Double, cents: Bool = Settings.showCents) -> String {
-        String(format: cents ? "$%.2f" : "$%.0f", value)
-    }
-}
-
 /// Brings a window of this accessory (Dock-less) app in front of other apps.
 func bringToFront() {
     // The cooperative NSApp.activate() can leave the first-launch Settings window behind other apps on macOS 14+.

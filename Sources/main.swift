@@ -5,6 +5,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let menu = NSMenu()
     private let scanner = UsageScanner()
     private let queue = DispatchQueue(label: "claude-usage-bar.scan", qos: .utility)
+    private let historyQueue = DispatchQueue(label: "claude-usage-bar.history", qos: .utility)
+    private var historyInFlight = false
     private let settingsWindow = SettingsWindowController()
     private let aboutWindow = AboutWindowController()
     private let historyWindow = HistoryWindowController()
@@ -21,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.setAccessibilityLabel("Claude usage")
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
                                                name: Settings.changed, object: nil)
+        historyWindow.requestReload = { [weak self] in self?.loadHistory() }
         scheduleTimer()
         refresh()
         if !Settings.isConfigured { settingsWindow.show() }   // first launch: ask for the cap
@@ -69,10 +72,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.latest = summary
-                self.historyWindow.update(summary)
                 self.scanInFlight = false
                 self.render()
                 if self.scanQueued { self.scanQueued = false; self.refresh() }
+            }
+        }
+    }
+
+    /// Reads every log file for the history window. Runs only when that window asks, on its own queue
+    /// with its own scanner, so the menu bar keeps refreshing and nothing is kept afterwards.
+    private func loadHistory() {
+        if historyInFlight { return }
+        historyInFlight = true
+        let folder = Settings.logsFolder
+        historyQueue.async { [weak self] in
+            let history = UsageScanner().history(logsFolder: folder)
+            DispatchQueue.main.async {
+                self?.historyInFlight = false
+                self?.historyWindow.update(history)
             }
         }
     }

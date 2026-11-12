@@ -1,10 +1,17 @@
 import Foundation
 
+/// What the menu bar needs: today and this month.
 struct UsageSummary {
     var today = 0.0
     var month = 0.0
     /// Messages this month from models missing in `Pricing.table` (counted as $0).
     var unpricedMessages = 0
+    var logsFolderFound = true
+    var updated = Date()
+}
+
+/// Estimated spend over time, for the history window. Computed on demand and not kept after the window closes.
+struct UsageHistory {
     var logsFolderFound = true
     var updated = Date()
     /// Estimated spend per calendar day, keyed by the start of that day. Days with no usage are absent.
@@ -23,7 +30,7 @@ struct UsageSummary {
 }
 
 /// Reads Claude Code's JSONL transcripts and estimates cost from token counts.
-/// Not thread-safe: call from one serial queue.
+/// Not thread-safe: use one instance per serial queue.
 final class UsageScanner {
     private struct Entry {
         let date: Date
@@ -40,6 +47,9 @@ final class UsageScanner {
         var entries: [String: Entry] = [:]
     }
 
+    /// Bytes read from a log file at a time.
+    static let chunkSize = 256 * 1024
+
     private var cache: [String: CachedFile] = [:]
     private let isoFractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -48,29 +58,43 @@ final class UsageScanner {
     }()
     private let isoPlain = ISO8601DateFormatter()
 
+    private func logFiles(in folder: URL, keys: [URLResourceKey]) -> FileManager.DirectoryEnumerator? {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue
+        else { return nil }
+        return FileManager.default.enumerator(at: folder, includingPropertiesForKeys: keys)
+    }
+
+    private func gregorianCalendar() -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone.autoupdatingCurrent
+        return calendar
+    }
+
+    // MARK: Summary (every refresh)
+
+    /// Today's and this month's spend. Only files touched this month are read, and parsed lines are kept
+    /// so a later scan reads just what was appended.
     func summary(logsFolder: URL, now: Date = Date()) -> UsageSummary {
         var result = UsageSummary()
         result.updated = now
 
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: logsFolder.path, isDirectory: &isDirectory), isDirectory.boolValue,
-              let files = FileManager.default.enumerator(
-                at: logsFolder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey])
-        else {
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey]
+        guard let files = logFiles(in: logsFolder, keys: keys) else {
             result.logsFolderFound = false
             return result
         }
 
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone.autoupdatingCurrent
+        let calendar = gregorianCalendar()
         let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
         let todayStart = calendar.startOfDay(for: now)
 
         var merged: [String: Entry] = [:]
         var seenPaths = Set<String>()
         for case let url as URL in files where url.pathExtension == "jsonl" {
-            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey])
-            guard let modified = values?.contentModificationDate else { continue }
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            // A file untouched since before this month can't hold this month's messages.
+            guard let modified = values?.contentModificationDate, modified >= monthStart else { continue }
             let size = values?.fileSize ?? 0
             seenPaths.insert(url.path)
 
@@ -97,58 +121,106 @@ final class UsageScanner {
         }
         cache = cache.filter { seenPaths.contains($0.key) }
 
-        for entry in merged.values {
-            guard let cost = entry.cost else {
-                if entry.date >= monthStart { result.unpricedMessages += 1 }
-                continue
+        for entry in merged.values where entry.date >= monthStart {
+            guard let cost = entry.cost else { result.unpricedMessages += 1; continue }
+            result.month += cost
+            if entry.date >= todayStart { result.today += cost }
+        }
+        return result
+    }
+
+    // MARK: History (on demand)
+
+    /// Hourly and daily spend across every log file. Nothing is cached: entries are folded into totals and dropped,
+    /// so memory returns to normal afterwards. Call it on a background queue, on an instance of its own.
+    func history(logsFolder: URL, now: Date = Date()) -> UsageHistory {
+        var result = UsageHistory()
+        result.updated = now
+        guard let files = logFiles(in: logsFolder, keys: []) else {
+            result.logsFolderFound = false
+            return result
+        }
+
+        // One copy of each request across all files (the one with the most output tokens), as in `summary`.
+        // Keyed by hash rather than by the request id string, to keep this small.
+        var merged: [Int: Entry] = [:]
+        for case let url as URL in files where url.pathExtension == "jsonl" {
+            _ = readLines(url, from: 0) { line in
+                guard let (key, entry) = parse(line: line), entry.cost != nil else { return }
+                let id = key.hashValue
+                if let existing = merged[id], existing.output >= entry.output { return }
+                merged[id] = entry
             }
+        }
+
+        let calendar = gregorianCalendar()
+        for entry in merged.values {
+            guard let cost = entry.cost else { continue }
             let dayStart = calendar.startOfDay(for: entry.date)
             let hourStart = dayStart.addingTimeInterval((entry.date.timeIntervalSince(dayStart) / 3600).rounded(.down) * 3600)
             result.daily[dayStart, default: 0] += cost
             result.hourly[hourStart, default: 0] += cost
-            if entry.date >= monthStart { result.month += cost }
-            if entry.date >= todayStart { result.today += cost }
         }
         return result
     }
 
     // MARK: Parsing
 
-    /// Parses complete lines from `file.offset` to the end of the file, in bounded chunks.
+    /// Parses complete lines from `file.offset` to the end of the file.
     @discardableResult
     private func read(_ url: URL, into file: inout CachedFile) -> Bool {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? handle.close() }
-        guard (try? handle.seek(toOffset: file.offset)) != nil else { return false }
+        guard let end = readLines(url, from: file.offset, { line in
+            if let (key, entry) = parse(line: line) {
+                if let existing = file.entries[key], existing.output >= entry.output { return }
+                file.entries[key] = entry
+            }
+        }) else { return false }
+        file.offset = end
+        return true
+    }
 
-        let newline = UInt8(ascii: "\n")
+    /// Calls `body` with each complete line (no newline) from `offset` on, reading in chunks. Lines are passed as
+    /// views into the read buffer, so lines nobody needs (most of a transcript) are never copied.
+    /// Returns the offset just past the last complete line, or nil if the file couldn't be opened.
+    private func readLines(_ url: URL, from offset: UInt64, _ body: (UnsafeRawBufferPointer) -> Void) -> UInt64? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard (try? handle.seek(toOffset: offset)) != nil else { return nil }
+
+        var consumed = offset
         var pending = Data()
         var finished = false
         while !finished {
             autoreleasepool {
-                guard let chunk = try? handle.read(upToCount: 4 * 1024 * 1024), !chunk.isEmpty else {
+                guard let chunk = try? handle.read(upToCount: Self.chunkSize), !chunk.isEmpty else {
                     finished = true
                     return
                 }
                 pending.append(chunk)
-                guard let lastNewline = pending.lastIndex(of: newline) else { return }
-                let complete = pending[pending.startIndex...lastNewline]
-                for line in complete.split(separator: newline) {
-                    if let (key, entry) = parse(line: Data(line)) {
-                        if let existing = file.entries[key], existing.output >= entry.output { continue }
-                        file.entries[key] = entry
+                var start = 0
+                pending.withUnsafeBytes { buffer in
+                    guard let base = buffer.baseAddress else { return }
+                    while start < buffer.count,
+                          let found = memchr(base + start, Int32(UInt8(ascii: "\n")), buffer.count - start) {
+                        let end = base.distance(to: UnsafeRawPointer(found))
+                        body(UnsafeRawBufferPointer(start: base + start, count: end - start))
+                        start = end + 1
                     }
                 }
-                file.offset += UInt64(complete.count)
-                pending = Data(pending[(lastNewline + 1)...])
+                consumed += UInt64(start)
+                pending.removeSubrange(0..<start)   // keep only a partial last line
             }
         }
-        return true
+        return consumed
     }
 
-    private func parse(line: Data) -> (String, Entry)? {
-        guard line.range(of: Data("\"usage\"".utf8)) != nil,   // cheap filter before JSON parsing
-              let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+    private static let usageNeedle = Array("\"usage\"".utf8)
+
+    private func parse(line: UnsafeRawBufferPointer) -> (String, Entry)? {
+        // Cheap byte search first: most lines (user messages, tool output) have no usage block.
+        guard let base = line.baseAddress,
+              Self.usageNeedle.withUnsafeBufferPointer({ memmem(base, line.count, $0.baseAddress!, $0.count) }) != nil,
+              let obj = try? JSONSerialization.jsonObject(with: Data(bytes: base, count: line.count)) as? [String: Any],
               obj["type"] as? String == "assistant",
               let message = obj["message"] as? [String: Any],
               let model = message["model"] as? String, model != "<synthetic>",

@@ -86,7 +86,7 @@ let root2 = FileManager.default.temporaryDirectory.appendingPathComponent("cub-t
 try FileManager.default.createDirectory(at: root2, withIntermediateDirectories: true)
 defer { try? FileManager.default.removeItem(at: root2) }
 let big = root2.appendingPathComponent("big.jsonl")
-let chunk = 4 * 1024 * 1024
+let chunk = UsageScanner.chunkSize
 let target = line("straddle", output: 100)
 // A filler line that ends 14 bytes before the 4 MiB chunk boundary, so the real line below straddles it.
 let filler = String(repeating: "x", count: chunk - 15) + "\n"
@@ -119,7 +119,8 @@ let jan15 = "2020-01-15T12:00:00Z", jan20 = "2020-01-20T12:00:00Z", feb3 = "2020
 try [line("j1", output: 100, at: jan15), line("j2", output: 200, at: jan15), line("j3", output: 300, at: jan20),
      line("f1", output: 400, at: feb3), line("now", output: 500)].joined(separator: "\n")
     .appending("\n").write(to: root3.appendingPathComponent("h.jsonl"), atomically: true, encoding: .utf8)
-let history = UsageScanner().summary(logsFolder: root3)
+let history = UsageScanner().history(logsFolder: root3)
+let nowSummary = UsageScanner().summary(logsFolder: root3)
 func cost(_ output: Double) -> Double { (2.0 * 2 + output * 10) / 1e6 }
 var cal = Calendar(identifier: .gregorian)
 cal.timeZone = TimeZone.autoupdatingCurrent
@@ -134,16 +135,32 @@ check(close(history.hourly[hour(jan15)] ?? -1, cost(100) + cost(200)), "two mess
 check(close(history.hourly[hour(feb3)] ?? -1, cost(400)), "hour keys match Calendar's hour boundaries")
 check(history.hourly.keys.allSatisfy { cal.component(.minute, from: $0) == 0 && cal.component(.second, from: $0) == 0 },
       "hour keys sit on the hour")
-check(close(history.today, cost(500)) && close(history.month, cost(500)), "old usage stays out of today and this month")
+check(close(nowSummary.today, cost(500)) && close(nowSummary.month, cost(500)), "old usage stays out of today and this month")
 let months = history.monthly(calendar: cal)
 func monthStart(_ stamp: String) -> Date { cal.date(from: cal.dateComponents([.year, .month], from: iso.date(from: stamp)!))! }
 check(months.count == 3, "three distinct months: \(months.count)")
 check(close(months[monthStart(jan15)] ?? -1, cost(100) + cost(200) + cost(300)), "days roll up into their month")
 check(close(months[monthStart(feb3)] ?? -1, cost(400)), "next month is separate")
 
+// summary() reads only files touched this month; history() reads them all, deduplicating across files.
+let root4 = FileManager.default.temporaryDirectory.appendingPathComponent("cub-tests4-\(UUID().uuidString)")
+try FileManager.default.createDirectory(at: root4, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: root4) }
+let fresh = root4.appendingPathComponent("fresh.jsonl"), stale = root4.appendingPathComponent("stale.jsonl")
+try (line("shared", output: 100) + "\n").write(to: fresh, atomically: true, encoding: .utf8)
+try (line("shared", output: 900) + "\n" + line("only_old", output: 700) + "\n").write(to: stale, atomically: true, encoding: .utf8)
+try FileManager.default.setAttributes([.modificationDate: iso.date(from: "2020-01-15T12:00:00Z")!], ofItemAtPath: stale.path)
+let monthOnly = UsageScanner().summary(logsFolder: root4)
+check(close(monthOnly.today, cost(100)), "summary skips files untouched this month: \(monthOnly.today)")
+let everything = UsageScanner().history(logsFolder: root4)
+let todayKey = cal.startOfDay(for: Date())
+check(close(everything.daily[todayKey] ?? -1, cost(900) + cost(700)),
+      "history reads old files and keeps the larger copy of a request seen in two files: \(everything.daily[todayKey] ?? -1)")
+check(!UsageScanner().history(logsFolder: root4.appendingPathComponent("nope")).logsFolderFound, "history: missing folder reported")
+
 // History points: zero-filled and in order.
 let nowPoint = iso.date(from: "2020-02-03T12:30:00Z")!
-var hist = UsageSummary()
+var hist = UsageHistory()
 hist.updated = nowPoint
 hist.hourly[hour(feb3)] = 1.5
 hist.daily[day(feb3)] = 2.5

@@ -19,7 +19,7 @@ enum HistoryPoints {
     static let dailyCount = 30
     static let monthlyMaxCount = 12
 
-    static func points(_ range: HistoryRange, _ summary: UsageSummary, calendar: Calendar) -> [HistoryPoint] {
+    static func points(_ range: HistoryRange, _ summary: UsageHistory, calendar: Calendar) -> [HistoryPoint] {
         switch range {
         case .hourly: return hourly(summary, now: summary.updated, calendar: calendar)
         case .daily: return daily(summary, now: summary.updated, calendar: calendar)
@@ -28,7 +28,7 @@ enum HistoryPoints {
     }
 
     /// The last 24 hours, ending with the current (partial) hour.
-    static func hourly(_ summary: UsageSummary, now: Date, calendar: Calendar) -> [HistoryPoint] {
+    static func hourly(_ summary: UsageHistory, now: Date, calendar: Calendar) -> [HistoryPoint] {
         let thisHour = calendar.dateInterval(of: .hour, for: now)!.start
         return (0..<hourlyCount).reversed().compactMap { back in
             calendar.date(byAdding: .hour, value: -back, to: thisHour)
@@ -36,7 +36,7 @@ enum HistoryPoints {
     }
 
     /// The last 30 days, ending with today.
-    static func daily(_ summary: UsageSummary, now: Date, calendar: Calendar) -> [HistoryPoint] {
+    static func daily(_ summary: UsageHistory, now: Date, calendar: Calendar) -> [HistoryPoint] {
         let today = calendar.startOfDay(for: now)
         return (0..<dailyCount).reversed().compactMap { back in
             calendar.date(byAdding: .day, value: -back, to: today)
@@ -44,7 +44,7 @@ enum HistoryPoints {
     }
 
     /// From the first month with usage (at most `monthlyMaxCount` months back) up to this month.
-    static func monthly(_ summary: UsageSummary, now: Date, calendar: Calendar) -> [HistoryPoint] {
+    static func monthly(_ summary: UsageHistory, now: Date, calendar: Calendar) -> [HistoryPoint] {
         let totals = summary.monthly(calendar: calendar)
         let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
         let limit = calendar.date(byAdding: .month, value: -(monthlyMaxCount - 1), to: thisMonth)!

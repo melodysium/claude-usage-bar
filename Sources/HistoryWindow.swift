@@ -3,7 +3,8 @@ import Charts
 import SwiftUI
 
 final class HistoryModel: ObservableObject {
-    @Published var summary: UsageSummary?
+    /// Nil while loading, and again after the window closes so none of it stays in memory.
+    @Published var history: UsageHistory?
     @Published var range: HistoryRange = .daily   // reset to daily whenever the window is opened
     /// Bumped when settings change, so amounts re-render with or without cents.
     @Published private var settingsVersion = 0
@@ -21,12 +22,13 @@ final class HistoryModel: ObservableObject {
     }
 
     var points: [HistoryPoint] {
-        summary.map { HistoryPoints.points(range, $0, calendar: calendar) } ?? []
+        history.map { HistoryPoints.points(range, $0, calendar: calendar) } ?? []
     }
 }
 
 private struct HistoryView: View {
     @ObservedObject var model: HistoryModel
+    var reload: () -> Void
 
     private var unit: Calendar.Component {
         switch model.range {
@@ -42,6 +44,10 @@ private struct HistoryView: View {
         case .daily: return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         case .monthly: return date.formatted(.dateTime.month(.wide).year())
         }
+    }
+
+    private var updatedText: String {
+        model.history.map { DateFormatter.localizedString(from: $0.updated, dateStyle: .none, timeStyle: .short) } ?? ""
     }
 
     private func summaryTitle(_ count: Int) -> String {
@@ -61,8 +67,11 @@ private struct HistoryView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
 
-            if model.summary == nil {
-                Text("Calculating…").foregroundColor(.secondary)
+            if model.history == nil {
+                Text("Reading your logs…").foregroundColor(.secondary)
+                Spacer()
+            } else if model.history?.logsFolderFound == false {
+                Text("No Claude Code logs found at \(Settings.logsFolder.path)").foregroundColor(.secondary)
                 Spacer()
             } else {
                 Chart(points) { point in
@@ -98,9 +107,14 @@ private struct HistoryView: View {
                         }
                     }
                 }
-                Text("Estimated from Claude Code logs on this Mac. History only goes back as far as those logs do.")
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Estimated from Claude Code logs on this Mac, as of \(updatedText). "
+                         + "History only goes back as far as those logs do.")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Button("Reload", action: reload)
+                }
             }
         }
         .padding(16)
@@ -108,25 +122,36 @@ private struct HistoryView: View {
     }
 }
 
-final class HistoryWindowController: NSObject {
+final class HistoryWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private let model = HistoryModel()
+    /// Set by the app: starts a background read of the logs and later calls `update`.
+    var requestReload: (() -> Void)?
 
-    /// Called after every scan, so an open panel stays current.
-    func update(_ summary: UsageSummary?) { model.summary = summary }
+    func update(_ history: UsageHistory) { if window?.isVisible == true { model.history = history } }
 
     func show() {
-        if window?.isVisible != true { model.range = .daily }   // open on Daily, but don't yank an open window back
+        if window?.isVisible != true {
+            model.range = .daily   // open on Daily, but don't yank an already-open window back
+            model.history = nil
+            requestReload?()
+        }
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
                              styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "Claude Usage History"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: HistoryView(model: model))
+            w.delegate = self
+            w.contentView = NSHostingView(rootView: HistoryView(model: model, reload: { [weak self] in
+                self?.model.history = nil
+                self?.requestReload?()
+            }))
             w.center()
             window = w
         }
         bringToFront()
         window?.makeKeyAndOrderFront(nil)
     }
+
+    func windowWillClose(_ notification: Notification) { model.history = nil }   // free the totals
 }

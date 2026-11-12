@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let queue = DispatchQueue(label: "claude-usage-bar.scan", qos: .utility)
     private let settingsWindow = SettingsWindowController()
     private let aboutWindow = AboutWindowController()
+    private let historyWindow = HistoryWindowController()
     private var timer: Timer?
     private var latest: UsageSummary?
     private var scanInFlight = false
@@ -68,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.latest = summary
+                self.historyWindow.update(summary)
                 self.scanInFlight = false
                 self.render()
                 if self.scanQueued { self.scanQueued = false; self.refresh() }
@@ -114,6 +116,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         addLink("Claude plan usage (claude.ai) ↗", Settings.claudeUsageURL)
         addLink("Claude API usage (Console) ↗", Settings.consoleUsageURL)
         addAction("Open Claude Code Logs Folder", #selector(openLogs))
+        menu.addItem(.separator())
+        addAction("Usage History…", #selector(openHistory), key: "h")
 
         menu.addItem(.separator())
         addAction("Refresh Now (auto every \(Settings.refreshDescription))", #selector(refresh), key: "r")
@@ -153,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let url = sender.representedObject as? URL { NSWorkspace.shared.open(url) }
     }
     @objc private func openLogs() { NSWorkspace.shared.open(Settings.logsFolder) }
+    @objc private func openHistory() { historyWindow.show() }
     @objc private func openSettings() { settingsWindow.show() }
     @objc private func openAbout() { aboutWindow.show() }
 }

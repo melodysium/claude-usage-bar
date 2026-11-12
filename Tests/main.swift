@@ -22,9 +22,9 @@ let logFile = root.appendingPathComponent("proj/session.jsonl")
 
 let stamp = ISO8601DateFormatter().string(from: Date())
 func line(_ request: String, model: String = "claude-sonnet-5-5", output: Int, input: Int = 2, cacheRead: Int = 0,
-          cache5m: Int = 0, cache1h: Int = 0, extra: String = "") -> String {
+          cache5m: Int = 0, cache1h: Int = 0, extra: String = "", at time: String? = nil) -> String {
     """
-    {"type":"assistant","requestId":"\(request)","timestamp":"\(stamp)","message":{"model":"\(model)","usage":{"input_tokens":\(input),"output_tokens":\(output),"cache_read_input_tokens":\(cacheRead),"cache_creation_input_tokens":\(cache5m + cache1h),"cache_creation":{"ephemeral_5m_input_tokens":\(cache5m),"ephemeral_1h_input_tokens":\(cache1h)}\(extra)}}}
+    {"type":"assistant","requestId":"\(request)","timestamp":"\(time ?? stamp)","message":{"model":"\(model)","usage":{"input_tokens":\(input),"output_tokens":\(output),"cache_read_input_tokens":\(cacheRead),"cache_creation_input_tokens":\(cache5m + cache1h),"cache_creation":{"ephemeral_5m_input_tokens":\(cache5m),"ephemeral_1h_input_tokens":\(cache1h)}\(extra)}}}
     """
 }
 func write(_ lines: [String], append: Bool = false) throws {
@@ -110,6 +110,30 @@ try (line("dup", output: 10) + "\n").write(to: early, atomically: true, encoding
 try (line("dup", output: 500) + "\n").write(to: late, atomically: true, encoding: .utf8)
 let withDup = scanner2.summary(logsFolder: root2).today - s2.today
 check(close(withDup, (2.0 * 2 + 500 * 10) / 1e6), "largest-output copy wins across files: \(withDup)")
+
+// History: usage from earlier months lands in its own day and month, and stays out of today / this month.
+let root3 = FileManager.default.temporaryDirectory.appendingPathComponent("cub-tests3-\(UUID().uuidString)")
+try FileManager.default.createDirectory(at: root3, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: root3) }
+let jan15 = "2020-01-15T12:00:00Z", jan20 = "2020-01-20T12:00:00Z", feb3 = "2020-02-03T12:00:00Z"
+try [line("j1", output: 100, at: jan15), line("j2", output: 200, at: jan15), line("j3", output: 300, at: jan20),
+     line("f1", output: 400, at: feb3), line("now", output: 500)].joined(separator: "\n")
+    .appending("\n").write(to: root3.appendingPathComponent("h.jsonl"), atomically: true, encoding: .utf8)
+let history = UsageScanner().summary(logsFolder: root3)
+func cost(_ output: Double) -> Double { (2.0 * 2 + output * 10) / 1e6 }
+var cal = Calendar(identifier: .gregorian)
+cal.timeZone = TimeZone.autoupdatingCurrent
+let iso = ISO8601DateFormatter()
+func day(_ stamp: String) -> Date { cal.startOfDay(for: iso.date(from: stamp)!) }
+check(history.daily.count == 4, "four distinct days with usage: \(history.daily.count)")
+check(close(history.daily[day(jan15)] ?? -1, cost(100) + cost(200)), "two messages on one day are summed")
+check(close(history.daily[day(jan20)] ?? -1, cost(300)), "another day in the same month")
+check(close(history.today, cost(500)) && close(history.month, cost(500)), "old usage stays out of today and this month")
+let months = history.monthly(calendar: cal)
+func monthStart(_ stamp: String) -> Date { cal.date(from: cal.dateComponents([.year, .month], from: iso.date(from: stamp)!))! }
+check(months.count == 3, "three distinct months: \(months.count)")
+check(close(months[monthStart(jan15)] ?? -1, cost(100) + cost(200) + cost(300)), "days roll up into their month")
+check(close(months[monthStart(feb3)] ?? -1, cost(400)), "next month is separate")
 
 // Missing folder.
 check(!scanner.summary(logsFolder: root.appendingPathComponent("nope")).logsFolderFound, "missing folder reported")

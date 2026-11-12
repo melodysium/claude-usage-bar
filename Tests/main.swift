@@ -128,6 +128,12 @@ func day(_ stamp: String) -> Date { cal.startOfDay(for: iso.date(from: stamp)!) 
 check(history.daily.count == 4, "four distinct days with usage: \(history.daily.count)")
 check(close(history.daily[day(jan15)] ?? -1, cost(100) + cost(200)), "two messages on one day are summed")
 check(close(history.daily[day(jan20)] ?? -1, cost(300)), "another day in the same month")
+check(history.hourly.count == 4, "four distinct hours with usage: \(history.hourly.count)")
+func hour(_ stamp: String) -> Date { cal.dateInterval(of: .hour, for: iso.date(from: stamp)!)!.start }
+check(close(history.hourly[hour(jan15)] ?? -1, cost(100) + cost(200)), "two messages in one hour are summed")
+check(close(history.hourly[hour(feb3)] ?? -1, cost(400)), "hour keys match Calendar's hour boundaries")
+check(history.hourly.keys.allSatisfy { cal.component(.minute, from: $0) == 0 && cal.component(.second, from: $0) == 0 },
+      "hour keys sit on the hour")
 check(close(history.today, cost(500)) && close(history.month, cost(500)), "old usage stays out of today and this month")
 let months = history.monthly(calendar: cal)
 func monthStart(_ stamp: String) -> Date { cal.date(from: cal.dateComponents([.year, .month], from: iso.date(from: stamp)!))! }

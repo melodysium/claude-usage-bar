@@ -1,8 +1,9 @@
 import AppKit
 
 enum Format {
-    static func dollars(_ value: Double) -> String {
-        value >= 100 ? String(format: "$%.0f", value) : String(format: "$%.2f", value)
+    /// "$12.34", or "$12" when cents are turned off in Settings.
+    static func dollars(_ value: Double, cents: Bool = Settings.showCents) -> String {
+        String(format: cents ? "$%.2f" : "$%.0f", value)
     }
 }
 

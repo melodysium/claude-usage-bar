@@ -6,6 +6,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private let limitField = NSTextField()
     private let refreshPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let logsLabel = NSTextField(labelWithString: "")
+    private let centsCheckbox = NSButton(checkboxWithTitle: "Show cents ($12.34 instead of $12)", target: nil, action: nil)
     private let loginCheckbox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
     private let numberFormatter: NumberFormatter = {
         let f = NumberFormatter()
@@ -47,6 +48,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         loginCheckbox.action = #selector(loginChanged)
         loginCheckbox.isEnabled = Bundle.main.bundleURL.pathExtension == "app"
 
+        centsCheckbox.target = self
+        centsCheckbox.action = #selector(centsChanged)
+
         let limitNote = Self.note(
             "The pie fills as this month's estimated spend approaches this amount "
             + "(new installs start at $100). Find your own cap or plan usage at ",
@@ -56,6 +60,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let grid = NSGridView(views: [
             [Self.label("Monthly cap (USD)"), limitField],
             [NSGridCell.emptyContentView, limitNote],
+            [NSGridCell.emptyContentView, centsCheckbox],
             [Self.label("Refresh every"), refreshPopup],
             [Self.label("Claude Code logs"), logsRow],
             [NSGridCell.emptyContentView, logsNote],
@@ -109,6 +114,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     private func syncControls() {
         limitField.stringValue = numberFormatter.string(from: NSNumber(value: Settings.monthlyLimit)) ?? ""
+        centsCheckbox.state = Settings.showCents ? .on : .off
         refreshPopup.selectItem(at: Settings.refreshChoices.firstIndex { $0.seconds == Settings.refreshSeconds } ?? 1)
         logsLabel.stringValue = Settings.logsFolder.path
         let login = SMAppService.mainApp.status
@@ -122,6 +128,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             Settings.monthlyLimit = value
         }
         syncControls()   // snaps invalid input back to the saved value
+    }
+
+    @objc private func centsChanged() {
+        Settings.showCents = centsCheckbox.state == .on
     }
 
     @objc private func refreshChanged() {

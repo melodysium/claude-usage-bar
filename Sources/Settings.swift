@@ -18,6 +18,13 @@ enum Settings {
         static let limit = "monthlyLimit"
         static let refresh = "refreshSeconds"
         static let logs = "logsFolder"
+        static let cents = "showCents"
+    }
+
+    /// Whether dollar amounts show cents ($12.34) or round to whole dollars ($12). On unless turned off.
+    static var showCents: Bool {
+        get { defaults.object(forKey: Key.cents) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.cents); announce() }
     }
 
     /// False until the user has saved a monthly cap once (the app then opens Settings).

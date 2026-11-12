@@ -98,8 +98,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 addInfo("No Claude Code logs found at \(Settings.logsFolder.path)")
             }
             let percent = min((s.month / limit * 100).rounded(), 9999)
-            addInfo("Today: \(String(format: "$%.2f", s.today))")
-            addInfo("This month: \(String(format: "$%.2f", s.month)) of \(Format.dollars(limit)) (\(Int(percent))%)")
+            addInfo("Today: \(Format.dollars(s.today))")
+            addInfo("This month: \(Format.dollars(s.month)) of \(Format.dollars(limit)) (\(Int(percent))%)")
             if s.unpricedMessages > 0 {
                 addInfo("⚠︎ \(s.unpricedMessages) messages used models with no known price (counted as $0)")
             }

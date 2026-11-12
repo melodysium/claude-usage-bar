@@ -31,11 +31,14 @@ On first launch the Settings window opens so you can enter your monthly cap.
 ## How it works
 
 Claude Code writes every request's token counts to JSONL files under `~/.claude/projects`.
-Every minute (configurable) the app reads the log files, multiplies the tokens by
-Anthropic's published list prices (`Sources/Pricing.swift`), and adds them up per day. Files are read in
-chunks, and after the first scan only newly appended lines are read, so refreshes stay cheap even
-while a session is writing. The first scan reads all your logs (a few seconds for a few hundred MB) and
-keeps a compact record of each message in memory (roughly 65 MB for three months of heavy use).
+Every minute (configurable) the app reads the log files touched this month, multiplies the tokens by
+Anthropic's published list prices (`Sources/Pricing.swift`), and adds them up. Lines are searched in place
+in small chunks (only the few that carry token counts are parsed), and after the first scan only newly
+appended lines are read, so refreshes stay cheap even while a session is writing. For a 400 MB log
+folder the first scan takes about 1.5 seconds and the app stays around 12 MB of heap.
+
+The **Usage History** window reads *every* log file when you open it (or press Reload), about as long again,
+and keeps nothing: the totals are dropped when you close the window.
 
 It makes **no network requests** and never touches credentials or your account. The usage links in
 the menu just open your browser.

@@ -5,7 +5,8 @@ A tiny macOS menu bar gauge for your [Claude Code](https://claude.com/claude-cod
 - a **pie chart** of this month's estimated spend against a monthly cap you choose
 - **today's estimated spend** in dollars, right next to it
 
-Click it for the exact numbers, links to your official usage pages, settings, and an About window.
+Click it for the exact numbers, a **Usage History** window (daily bars for the last 30 days, monthly bars
+for up to 12 months), links to your official usage pages, settings, and an About window.
 
 > Unofficial. Not affiliated with or endorsed by Anthropic.
 
@@ -30,10 +31,11 @@ On first launch the Settings window opens so you can enter your monthly cap.
 ## How it works
 
 Claude Code writes every request's token counts to JSONL files under `~/.claude/projects`.
-Every minute (configurable) the app reads the files modified this month, multiplies the tokens by
-Anthropic's published list prices (`Sources/Pricing.swift`), and adds them up. Files are read in
+Every minute (configurable) the app reads the log files, multiplies the tokens by
+Anthropic's published list prices (`Sources/Pricing.swift`), and adds them up per day. Files are read in
 chunks, and after the first scan only newly appended lines are read, so refreshes stay cheap even
-while a session is writing.
+while a session is writing. The first scan reads all your logs (a few seconds for a few hundred MB) and
+keeps a compact record of each message in memory (roughly 65 MB for three months of heavy use).
 
 It makes **no network requests** and never touches credentials or your account. The usage links in
 the menu just open your browser.
@@ -46,6 +48,8 @@ It's an estimate: a gauge, not an invoice.
 - Prices were last reviewed on the date in `Pricing.lastReviewed`. Modeled: cache reads and writes
   (1.25x for 5 minutes, 2x for 1 hour), fast mode, US-only inference (1.1x) and Haiku 5.5's long-prompt
   tier. **Not** modeled: discounts, credits, batch pricing and per-search fees.
+- History only reaches back as far as your logs do. Claude Code can delete old
+  transcripts (see its `cleanupPeriodDays` setting), and anything it deletes drops out of the history.
 - "Today" and "this month" follow your Mac's Gregorian calendar and time zone.
 - Messages from models missing in the price table (including newer ones released after the last
   review) are counted as $0 and flagged in the menu, rather than guessed.
@@ -61,6 +65,7 @@ Click the menu bar item, then **Settings…**:
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Monthly cap (USD) | asked on first launch | What the pie measures against. |
+| Show cents | on | Off rounds every amount to whole dollars (menu bar, menu, cap and history). |
 | Refresh every | 1 minute | 30 seconds to 15 minutes. |
 | Claude Code logs | `$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects` | Choose another folder if yours lives elsewhere. Apps launched from Finder or at login don't see shell variables like `CLAUDE_CONFIG_DIR`, so use this setting instead. |
 | Launch at login | off | Only available when running as the `.app`. |

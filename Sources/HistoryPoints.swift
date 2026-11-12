@@ -8,7 +8,7 @@ struct HistoryPoint: Identifiable {
 }
 
 enum HistoryRange: String, CaseIterable, Identifiable {
-    case hourly = "Hourly", daily = "Daily", monthly = "Monthly"
+    case hourly = "Hourly", daily = "Daily", thisMonth = "This month", monthly = "Monthly"
     var id: String { rawValue }
 }
 
@@ -23,6 +23,7 @@ enum HistoryPoints {
         switch range {
         case .hourly: return hourly(summary, now: summary.updated, calendar: calendar)
         case .daily: return daily(summary, now: summary.updated, calendar: calendar)
+        case .thisMonth: return thisMonth(summary, now: summary.updated, calendar: calendar)
         case .monthly: return monthly(summary, now: summary.updated, calendar: calendar)
         }
     }
@@ -41,6 +42,15 @@ enum HistoryPoints {
         return (0..<dailyCount).reversed().compactMap { back in
             calendar.date(byAdding: .day, value: -back, to: today)
         }.map { HistoryPoint(start: $0, cost: summary.daily[$0] ?? 0) }
+    }
+
+    /// Each day of this month so far, ending with today.
+    static func thisMonth(_ summary: UsageHistory, now: Date, calendar: Calendar) -> [HistoryPoint] {
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
+        let today = calendar.component(.day, from: now)
+        return (0..<today).compactMap { calendar.date(byAdding: .day, value: $0, to: monthStart) }
+            .map { calendar.startOfDay(for: $0) }
+            .map { HistoryPoint(start: $0, cost: summary.daily[$0] ?? 0) }
     }
 
     /// From the first month with usage (at most `monthlyMaxCount` months back) up to this month.

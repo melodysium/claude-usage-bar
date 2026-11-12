@@ -9,6 +9,8 @@ struct UsageSummary {
     var updated = Date()
     /// Estimated spend per calendar day, keyed by the start of that day. Days with no usage are absent.
     var daily: [Date: Double] = [:]
+    /// Estimated spend per clock hour, keyed by the start of that hour. Hours with no usage are absent.
+    var hourly: [Date: Double] = [:]
 
     /// Spend per calendar month (keyed by the start of the month), summed from `daily`.
     func monthly(calendar: Calendar) -> [Date: Double] {
@@ -100,7 +102,10 @@ final class UsageScanner {
                 if entry.date >= monthStart { result.unpricedMessages += 1 }
                 continue
             }
-            result.daily[calendar.startOfDay(for: entry.date), default: 0] += cost
+            let dayStart = calendar.startOfDay(for: entry.date)
+            let hourStart = dayStart.addingTimeInterval((entry.date.timeIntervalSince(dayStart) / 3600).rounded(.down) * 3600)
+            result.daily[dayStart, default: 0] += cost
+            result.hourly[hourStart, default: 0] += cost
             if entry.date >= monthStart { result.month += cost }
             if entry.date >= todayStart { result.today += cost }
         }

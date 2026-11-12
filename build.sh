@@ -10,6 +10,8 @@ mkdir -p "$APP/Contents/MacOS"
 swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos13.0" \
     Sources/*.swift -o "$APP/Contents/MacOS/ClaudeUsageBar"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources"
+cp Resources/*.png "$APP/Contents/Resources/"
 codesign --force --sign - "$APP"   # ad-hoc signature, enough to run locally
 
 echo "Built: $APP"

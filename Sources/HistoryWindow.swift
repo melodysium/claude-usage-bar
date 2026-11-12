@@ -207,12 +207,13 @@ private struct MonthToDateView: View {
             budgetBox(today)
             budgetTrack(today)
         }
-        .chartXScale(domain: 0.5...(Double(length) + 0.5))
+        // End padding leaves the last day's label room; without it a narrow window cuts it to "…".
+        .chartXScale(domain: 0.5...(Double(length) + 0.5), range: .plotDimension(endPadding: 14))
         .chartYScale(domain: 0...max(top, 0.01))
         .chartXAxis {
             AxisMarks(values: labelledDays) { value in
                 AxisTick()
-                AxisValueLabel(anchor: .top) { Text("\(Int(value.as(Double.self) ?? 0))") }
+                AxisValueLabel(anchor: .top, collisionResolution: .disabled) { Text("\(Int(value.as(Double.self) ?? 0))") }
             }
         }
         .chartYAxis {

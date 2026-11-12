@@ -5,8 +5,8 @@ A tiny macOS menu bar gauge for your [Claude Code](https://claude.com/claude-cod
 - a **pie chart** of this month's estimated spend against a monthly cap you choose
 - **today's estimated spend** in dollars, right next to it
 
-Click it for the exact numbers, a **Usage History** window (daily bars for the last 30 days, monthly bars
-for up to 12 months), links to your official usage pages, settings, and an About window.
+Click it for the exact numbers, a **Usage History** window (hourly bars for the last 24 hours, daily bars for the last 30 days,
+monthly bars for up to 12 months), links to your official usage pages, settings, and an About window.
 
 > Unofficial. Not affiliated with or endorsed by Anthropic.
 
@@ -65,7 +65,7 @@ Click the menu bar item, then **Settings…**:
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Monthly cap (USD) | asked on first launch | What the pie measures against. |
-| Show cents | on | Off rounds every amount to whole dollars (menu bar, menu, cap and history). |
+| Show cents below | $100 | Amounts under this show cents ($12.34); larger ones round to whole dollars. $0 never shows cents, ∞ always does. |
 | Refresh every | 1 minute | 30 seconds to 15 minutes. |
 | Claude Code logs | `$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects` | Choose another folder if yours lives elsewhere. Apps launched from Finder or at login don't see shell variables like `CLAUDE_CONFIG_DIR`, so use this setting instead. |
 | Launch at login | off | Only available when running as the `.app`. |

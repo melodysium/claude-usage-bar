@@ -7,6 +7,17 @@ struct UsageSummary {
     var unpricedMessages = 0
     var logsFolderFound = true
     var updated = Date()
+    /// Estimated spend per calendar day, keyed by the start of that day. Days with no usage are absent.
+    var daily: [Date: Double] = [:]
+
+    /// Spend per calendar month (keyed by the start of the month), summed from `daily`.
+    func monthly(calendar: Calendar) -> [Date: Double] {
+        var totals: [Date: Double] = [:]
+        for (day, cost) in daily {
+            totals[calendar.date(from: calendar.dateComponents([.year, .month], from: day))!, default: 0] += cost
+        }
+        return totals
+    }
 }
 
 /// Reads Claude Code's JSONL transcripts and estimates cost from token counts.
@@ -57,8 +68,7 @@ final class UsageScanner {
         var seenPaths = Set<String>()
         for case let url as URL in files where url.pathExtension == "jsonl" {
             let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey])
-            // A file untouched since before this month can't hold this month's messages.
-            guard let modified = values?.contentModificationDate, modified >= monthStart else { continue }
+            guard let modified = values?.contentModificationDate else { continue }
             let size = values?.fileSize ?? 0
             seenPaths.insert(url.path)
 
@@ -85,9 +95,13 @@ final class UsageScanner {
         }
         cache = cache.filter { seenPaths.contains($0.key) }
 
-        for entry in merged.values where entry.date >= monthStart {
-            guard let cost = entry.cost else { result.unpricedMessages += 1; continue }
-            result.month += cost
+        for entry in merged.values {
+            guard let cost = entry.cost else {
+                if entry.date >= monthStart { result.unpricedMessages += 1 }
+                continue
+            }
+            result.daily[calendar.startOfDay(for: entry.date), default: 0] += cost
+            if entry.date >= monthStart { result.month += cost }
             if entry.date >= todayStart { result.today += cost }
         }
         return result

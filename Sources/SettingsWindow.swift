@@ -9,7 +9,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private let centsSlider = NSSlider(value: Double(Settings.defaultCentsBelowIndex), minValue: 0,
                                         maxValue: Double(Settings.centsBelowChoices.count - 1), target: nil, action: nil)
     private let centsValueLabel = NSTextField(labelWithString: "")
-    private let easterEgg = SettingsWindowController.makeEasterEgg()
+    private let easterEggText = NSTextField(labelWithString: "")
+    private lazy var easterEgg: NSView = makeEasterEgg()
     private var grid: NSGridView?
     private let loginCheckbox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
     private let numberFormatter: NumberFormatter = {
@@ -62,7 +63,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         centsValueLabel.widthAnchor.constraint(equalToConstant: 80).isActive = true
         let centsRow = NSStackView(views: [centsSlider, centsValueLabel])
         centsRow.spacing = 8
-        let centsNote = Self.note("Amounts under this show cents ($12.34); larger ones round to whole dollars ($123). "
+        let centsNote = Self.note("Amounts under this show cents ($12.34); larger ones round to whole dollars ($123).\n"
                                   + "$0 never shows cents, ∞ always does.")
 
         let limitNote = Self.note(
@@ -158,17 +159,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     // MARK: Easter egg
 
     /// Shown only when "always show cents" (∞) is picked: a tiny, half-see-through confused face and a question.
-    private static func makeEasterEgg() -> NSView {
-        let text = NSTextField(labelWithString: "why are you like this?")
-        text.font = NSFontManager.shared.convert(NSFont.systemFont(ofSize: 11), toHaveTrait: .italicFontMask)
-        text.textColor = .secondaryLabelColor
-        let row = NSStackView(views: [text])
+    private func makeEasterEgg() -> NSView {
+        easterEggText.font = NSFontManager.shared.convert(NSFont.systemFont(ofSize: 11), toHaveTrait: .italicFontMask)
+        easterEggText.textColor = .secondaryLabelColor
+        easterEggText.lineBreakMode = .byTruncatingTail
+        easterEggText.stringValue = EasterEgg.phrases[0]
+        let row = NSStackView(views: [easterEggText])
         row.spacing = 6
         if let image = Bundle.main.image(forResource: "huh") {
             let face = NSImageView(image: image)
             face.alphaValue = 0.5
             face.imageScaling = .scaleProportionallyUpOrDown
             face.toolTip = "???"
+            face.wantsLayer = true
+            face.layer?.cornerRadius = 6
+            face.layer?.masksToBounds = true
             face.widthAnchor.constraint(equalToConstant: 24).isActive = true
             face.heightAnchor.constraint(equalToConstant: 24).isActive = true
             row.insertArrangedSubview(face, at: 0)
@@ -180,6 +185,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         guard let grid = grid, let row = (0..<grid.numberOfRows).first(where: { grid.cell(atColumnIndex: 1, rowIndex: $0).contentView === easterEgg }),
               grid.row(at: row).isHidden == visible else { return }
         grid.row(at: row).isHidden = !visible
+        if visible { easterEggText.stringValue = EasterEgg.next(after: easterEggText.stringValue) }   // a new line each time
         // Grow or shrink the window to fit, keeping its top edge where it is.
         guard let window = window, let content = window.contentView else { return }
         content.layoutSubtreeIfNeeded()

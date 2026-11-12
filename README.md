@@ -2,11 +2,14 @@
 
 A tiny macOS menu bar gauge for your [Claude Code](https://claude.com/claude-code) spend:
 
-- a **pie chart** of this month's estimated spend against a monthly cap you choose
+- a **pie chart** of this month's estimated spend against a monthly cap you choose, with today's spend as its own slice
 - **today's estimated spend** in dollars, right next to it
 
+Today's slice and amount are colored by whether today is on track to stay within the cap (see [Colors](#colors)).
+
 Click it for the exact numbers, a **Usage History** window (hourly bars for the last 24 hours, daily bars for the last 30 days,
-monthly bars for up to 12 months), links to your official usage pages, settings, and an About window.
+a month-to-date graph with a daily budget, and monthly bars for up to 12 months), links to your official usage pages,
+settings, and an About window.
 
 > Unofficial. Not affiliated with or endorsed by Anthropic.
 
@@ -27,6 +30,26 @@ Drag `Claude Usage Bar.app` into `~/Applications` if you want to keep it, then t
 there's no Gatekeeper prompt when you build it yourself.
 
 On first launch the Settings window opens so you can enter your monthly cap.
+
+## Colors
+
+Each day has a **budget**: the part of your monthly cap not yet spent (before today), shared evenly over the days
+left this month including today. Spending exactly that every day lands on the cap at the end of the month.
+Today's color compares today's spend with today's budget:
+
+| Spend vs. today's budget | Color |
+| --- | --- |
+| $0 | blue |
+| up to the budget | blue, then green, yellow and orange, in a straight line: orange is exactly on budget |
+| over the budget | orange to red, on a log scale: 1x, 2x, 4x, 8x and 16x the budget are evenly spaced, and 16x or more is full red |
+
+Once this month's total is over the cap there is nothing left to share, so every day's budget becomes the cap divided
+by the days in the month.
+
+The **This month** tab of the history window draws the same idea: one bar per day, stacked on the days before
+it, colored against that day's budget (earlier days are paler so today stands out). Today's budget is outlined, and while
+you are within the cap a dashed line shows the path that ends exactly at the cap. Past the cap the line goes away and the
+chart grows taller instead.
 
 ## How it works
 
@@ -67,7 +90,7 @@ Click the menu bar item, then **Settings…**:
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| Monthly cap (USD) | asked on first launch | What the pie measures against. |
+| Monthly cap (USD) | asked on first launch | What the pie and the daily budgets measure against. |
 | Show cents below | $100 | Amounts under this show cents ($12.34); larger ones round to whole dollars. $0 never shows cents, ∞ always does. |
 | Refresh every | 1 minute | 30 seconds to 15 minutes. |
 | Claude Code logs | `$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects` | Choose another folder if yours lives elsewhere. Apps launched from Finder or at login don't see shell variables like `CLAUDE_CONFIG_DIR`, so use this setting instead. |
@@ -82,7 +105,8 @@ Edit the table in `Sources/Pricing.swift`, update `Pricing.lastReviewed`, and ru
 ## Tests
 
 `./test.sh` compiles the pricing and scanner code with the plain-Swift checks in `Tests/main.swift`
-(streamed duplicate lines, appended and replaced files, cache-write math, price modifiers, unpriced models).
+(streamed duplicate lines, appended and replaced files, cache-write math, price modifiers, unpriced models,
+daily budgets and the budget color curve).
 
 ## License
 

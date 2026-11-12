@@ -2,50 +2,9 @@ import AppKit
 import Charts
 import SwiftUI
 
-/// One bar / table row: spend for a day or a month.
-struct HistoryPoint: Identifiable {
-    let start: Date
-    let cost: Double
-    var id: Date { start }
-}
-
-enum HistoryRange: String, CaseIterable, Identifiable {
-    case daily = "Daily", monthly = "Monthly"
-    var id: String { rawValue }
-}
-
-/// Turns a scan summary into the points to show. Days and months with no usage are included as $0,
-/// so the chart's time axis has no gaps.
-enum HistoryPoints {
-    static let dailyCount = 30
-    static let monthlyMaxCount = 12
-
-    static func daily(_ summary: UsageSummary, now: Date, calendar: Calendar) -> [HistoryPoint] {
-        let today = calendar.startOfDay(for: now)
-        return (0..<dailyCount).reversed().compactMap { back in
-            calendar.date(byAdding: .day, value: -back, to: today)
-        }.map { HistoryPoint(start: $0, cost: summary.daily[$0] ?? 0) }
-    }
-
-    /// From the first month with usage (at most `monthlyMaxCount` months back) up to this month.
-    static func monthly(_ summary: UsageSummary, now: Date, calendar: Calendar) -> [HistoryPoint] {
-        let totals = summary.monthly(calendar: calendar)
-        let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
-        let limit = calendar.date(byAdding: .month, value: -(monthlyMaxCount - 1), to: thisMonth)!
-        let first = max(totals.keys.min() ?? thisMonth, limit)
-        var points: [HistoryPoint] = []
-        var month = first
-        while month <= thisMonth {
-            points.append(HistoryPoint(start: month, cost: totals[month] ?? 0))
-            month = calendar.date(byAdding: .month, value: 1, to: month)!
-        }
-        return points
-    }
-}
-
 final class HistoryModel: ObservableObject {
     @Published var summary: UsageSummary?
-    @Published var range: HistoryRange = .daily
+    @Published var range: HistoryRange = .daily   // reset to daily whenever the window is opened
     /// Bumped when settings change, so amounts re-render with or without cents.
     @Published private var settingsVersion = 0
 
@@ -62,24 +21,34 @@ final class HistoryModel: ObservableObject {
     }
 
     var points: [HistoryPoint] {
-        guard let summary = summary else { return [] }
-        let now = summary.updated
-        switch range {
-        case .daily: return HistoryPoints.daily(summary, now: now, calendar: calendar)
-        case .monthly: return HistoryPoints.monthly(summary, now: now, calendar: calendar)
-        }
+        summary.map { HistoryPoints.points(range, $0, calendar: calendar) } ?? []
     }
 }
 
 private struct HistoryView: View {
     @ObservedObject var model: HistoryModel
 
-    private var unit: Calendar.Component { model.range == .daily ? .day : .month }
+    private var unit: Calendar.Component {
+        switch model.range {
+        case .hourly: return .hour
+        case .daily: return .day
+        case .monthly: return .month
+        }
+    }
 
     private func label(_ date: Date) -> String {
         switch model.range {
+        case .hourly: return date.formatted(.dateTime.weekday(.abbreviated).hour())
         case .daily: return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         case .monthly: return date.formatted(.dateTime.month(.wide).year())
+        }
+    }
+
+    private func summaryTitle(_ count: Int) -> String {
+        switch model.range {
+        case .hourly: return "Last \(count) hours"
+        case .daily: return "Last \(count) days"
+        case .monthly: return "Last \(count) month\(count == 1 ? "" : "s")"
         }
     }
 
@@ -97,7 +66,7 @@ private struct HistoryView: View {
                 Spacer()
             } else {
                 Chart(points) { point in
-                    BarMark(x: .value(model.range == .daily ? "Day" : "Month", point.start, unit: unit),
+                    BarMark(x: .value(model.range.rawValue, point.start, unit: unit),
                             y: .value("Estimated spend", point.cost))
                 }
                 .chartYAxis {
@@ -109,7 +78,7 @@ private struct HistoryView: View {
                 .frame(height: 200)
 
                 HStack {
-                    Text(model.range == .daily ? "Last \(points.count) days" : "Last \(points.count) month\(points.count == 1 ? "" : "s")")
+                    Text(summaryTitle(points.count))
                         .fontWeight(.semibold)
                     Spacer()
                     Text("Total \(Format.dollars(points.reduce(0) { $0 + $1.cost }))").fontWeight(.semibold)
@@ -147,6 +116,7 @@ final class HistoryWindowController: NSObject {
     func update(_ summary: UsageSummary?) { model.summary = summary }
 
     func show() {
+        if window?.isVisible != true { model.range = .daily }   // open on Daily, but don't yank an open window back
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
                              styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)

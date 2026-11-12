@@ -141,6 +141,23 @@ check(months.count == 3, "three distinct months: \(months.count)")
 check(close(months[monthStart(jan15)] ?? -1, cost(100) + cost(200) + cost(300)), "days roll up into their month")
 check(close(months[monthStart(feb3)] ?? -1, cost(400)), "next month is separate")
 
+// History points: zero-filled and in order.
+let nowPoint = iso.date(from: "2020-02-03T12:30:00Z")!
+var hist = UsageSummary()
+hist.updated = nowPoint
+hist.hourly[hour(feb3)] = 1.5
+hist.daily[day(feb3)] = 2.5
+hist.daily[day(jan15)] = 1
+let hourlyPoints = HistoryPoints.points(.hourly, hist, calendar: cal)
+check(hourlyPoints.count == 24 && hourlyPoints.last?.start == hour(feb3), "hourly: 24 hours ending with the current one")
+check(close(hourlyPoints.last?.cost ?? -1, 1.5) && close(hourlyPoints.first?.cost ?? -1, 0), "hourly: gaps are $0")
+let dailyPoints = HistoryPoints.points(.daily, hist, calendar: cal)
+check(dailyPoints.count == 30 && dailyPoints.last?.start == day(feb3), "daily: 30 days ending today")
+check(dailyPoints.first?.start == cal.date(byAdding: .day, value: -29, to: day(feb3)), "daily: starts 29 days before today")
+check(close(dailyPoints.map(\.cost).reduce(0, +), 2.5 + 1), "daily: totals kept (jan 15 is within 30 days of feb 3)")
+let monthlyPoints = HistoryPoints.points(.monthly, hist, calendar: cal)
+check(monthlyPoints.map(\.start) == [monthStart(jan15), monthStart(feb3)], "monthly: from first month with usage to this month")
+
 // Missing folder.
 check(!scanner.summary(logsFolder: root.appendingPathComponent("nope")).logsFolderFound, "missing folder reported")
 

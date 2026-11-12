@@ -99,10 +99,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func render() {
         guard let s = latest else { return }
         let limit = Settings.monthlyLimit
-        item.button?.image = StatusImage.make(fraction: s.month / limit, text: Format.dollars(s.today))
-        let summary = "\(Format.dollars(s.today)) today, \(Format.dollars(s.month)) of \(Format.dollars(limit)) this month"
+        let budget = todayBudget(s)
+        item.button?.image = StatusImage.make(fraction: s.month / limit, todayFraction: s.today / limit,
+                                              tint: Budget.color(ratio: Budget.ratio(spend: s.today, budget: budget)),
+                                              text: Format.dollars(s.today))
+        let summary = "\(Format.dollars(s.today)) today (budget \(Format.dollars(budget))), "
+            + "\(Format.dollars(s.month)) of \(Format.dollars(limit)) this month"
         item.button?.toolTip = "Claude usage (estimated): " + summary
         item.button?.setAccessibilityLabel("Claude usage, estimated: " + summary)
+    }
+
+    /// What today may cost to stay on track for the monthly cap. Today's color in the menu bar compares against this.
+    private func todayBudget(_ s: UsageSummary) -> Double {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone.autoupdatingCurrent
+        return Budget.today(limit: Settings.monthlyLimit, today: s.today, month: s.month, now: s.updated, calendar: calendar)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) { rebuildMenu() }
@@ -117,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 addInfo("No Claude Code logs found at \(Settings.logsFolder.path)")
             }
             let percent = min((s.month / limit * 100).rounded(), 9999)
-            addInfo("Today: \(Format.dollars(s.today))")
+            addInfo("Today: \(Format.dollars(s.today)) (budget \(Format.dollars(todayBudget(s))) to stay on track)")
             addInfo("This month: \(Format.dollars(s.month)) of \(Format.dollars(limit)) (\(Int(percent))%)")
             if s.unpricedMessages > 0 {
                 addInfo("⚠︎ \(s.unpricedMessages) messages used models with no known price (counted as $0)")

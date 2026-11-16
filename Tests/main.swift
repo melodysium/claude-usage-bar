@@ -219,6 +219,22 @@ check(close(days[0].budget, 10) && close(days[1].budget, 280.0 / 28) && close(da
 let over = Budget.monthDays(daily: [day(feb3): 400], limit: 290, now: nowPoint, calendar: cal)
 check(over.allSatisfy { close($0.budget, 10) }, "over the limit every day uses limit / days")
 
+// Month pace: the month's spend against the limit spread evenly over the days so far (today counted whole).
+check(close(Budget.monthToDateBudget(limit: 300, day: 15, daysInMonth: 30), 150), "halfway through: half the limit")
+check(close(Budget.monthToDateBudget(limit: 290, day: 29, daysInMonth: 29), 290), "last day: the whole limit")
+func paceRatio(_ month: Double, now: Date = feb2020) -> Double { Budget.monthRatio(limit: 290, month: month, now: now, calendar: cal) }
+check(close(paceRatio(290.0 * 15 / 29), 1) && close(Budget.position(ratio: paceRatio(290.0 * 15 / 29)), 1), "exactly on pace is orange")
+check(close(Budget.position(ratio: paceRatio(290.0 * 15 / 29 / 2)), 0.5), "half the pace is halfway along blue to orange")
+check(close(Budget.position(ratio: paceRatio(290.0 * 15 / 29 * 2)), 1.25), "2x the pace is a quarter of the way to red")
+check(close(Budget.position(ratio: paceRatio(290.0 * 15 / 29 * 4)), 1.5), "4x the pace is halfway to red")
+check(paceRatio(0) == 0, "no spend is blue")
+check(Budget.monthRatio(limit: 0, month: 1, now: feb2020, calendar: cal) == .infinity, "spend with no limit is off the scale")
+check(close(Budget.monthRatio(limit: 290, month: 290, now: iso.date(from: "2020-02-29T12:00:00Z")!, calendar: cal), 1),
+      "the whole limit spent by the end of the month is exactly on pace")
+check(Budget.isTodayNotable(today: 10, month: 100) && !Budget.isTodayNotable(today: 9.9, month: 100),
+      "today is notable from a tenth of the month's spend")
+check(!Budget.isTodayNotable(today: 0, month: 0) && Budget.isTodayNotable(today: 5, month: 5), "no spend: not notable; all of it today: notable")
+
 // Dollar formatting: "show cents below".
 check(Format.dollars(12.34, centsBelow: 100) == "$12.34", "under the cutoff shows cents")
 check(Format.dollars(123.45, centsBelow: 100) == "$123", "over the cutoff rounds to dollars")

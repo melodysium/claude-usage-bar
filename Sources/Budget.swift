@@ -77,6 +77,31 @@ enum Budget {
               day: calendar.component(.day, from: now), daysInMonth: daysInMonth(of: now, calendar: calendar))
     }
 
+    // MARK: Month pace
+
+    /// What the month may have cost by the end of `day`: the limit spread evenly over the month's days, today counted
+    /// as a whole day (the same way `daily` counts it).
+    static func monthToDateBudget(limit: Double, day: Int, daysInMonth: Int) -> Double {
+        limit * Double(day) / Double(max(daysInMonth, 1))
+    }
+
+    /// The month's spend compared with `monthToDateBudget`, for coloring the menu bar pie with the same curve as a
+    /// day. 1 is exactly on pace. The limit is a preference rather than an enforced cap, so going over it just pushes
+    /// the color on toward red.
+    static func monthRatio(limit: Double, month: Double, now: Date, calendar: Calendar) -> Double {
+        ratio(spend: month,
+              budget: monthToDateBudget(limit: limit, day: calendar.component(.day, from: now),
+                                        daysInMonth: daysInMonth(of: now, calendar: calendar)))
+    }
+
+    /// Today's share of the month's spend at which the menu bar pie marks where today's spend begins.
+    static let notableTodayShare = 0.1
+
+    /// Whether today is enough of this month's spend to be worth marking in the pie.
+    static func isTodayNotable(today: Double, month: Double) -> Bool {
+        month > 0 && today / month >= notableTodayShare
+    }
+
     // MARK: Month to date
 
     /// One day of the month-to-date graph: a bar from `before` to `after` (the running total).

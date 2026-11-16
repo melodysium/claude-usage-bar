@@ -2,10 +2,12 @@
 
 A tiny macOS menu bar gauge for your [Claude Code](https://claude.com/claude-code) spend:
 
-- a **pie chart** of this month's estimated spend against a monthly cap you choose, with today's spend as its own slice
+- a **pie chart** of this month's estimated spend against a monthly cap you choose
 - **today's estimated spend** in dollars, right next to it
 
-Today's slice and amount are colored by whether today is on track to stay within the cap (see [Colors](#colors)).
+The pie is colored by whether the month is on pace for the cap, and today's amount by whether today is within its
+budget (see [Colors](#colors)). When today is a tenth or more of the month's spend, a thin see-through line in the pie
+marks where today's share begins.
 
 Click it for the exact numbers, a **Usage History** window (hourly bars for the last 24 hours, daily bars for the last 30 days,
 a month-to-date graph with a daily budget, and monthly bars for up to 12 months), links to your official usage pages,
@@ -45,6 +47,12 @@ Today's color compares today's spend with today's budget:
 
 Once this month's total is over the cap there is nothing left to share, so every day's budget becomes the cap divided
 by the days in the month.
+
+The **pie** uses the same colors for the month: its spend so far against the cap spread evenly over the days so far
+(today counted as a whole day). Exactly on pace is orange, and half the pace is halfway from blue to orange. At 2x the
+pace the pie is a quarter of the way from orange to red, at 4x halfway, and at 16x full red. The cap is a preference,
+not an enforced limit, so spending past it just keeps moving toward red. The pie and today's amount are colored
+independently: a month well over pace can still have a blue today.
 
 The **This month** tab of the history window draws the same idea: one bar per day, stacked on the days before
 it, colored against that day's budget (earlier days are paler so today stands out). Today's budget is outlined, and while

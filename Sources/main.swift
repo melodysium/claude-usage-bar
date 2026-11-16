@@ -100,8 +100,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let s = latest else { return }
         let limit = Settings.monthlyLimit
         let budget = todayBudget(s)
-        item.button?.image = StatusImage.make(fraction: s.month / limit, todayFraction: s.today / limit,
-                                              tint: Budget.color(ratio: Budget.ratio(spend: s.today, budget: budget)),
+        // The pie is colored by the month's pace against the monthly limit, the text by today against today's budget.
+        let monthRatio = Budget.monthRatio(limit: limit, month: s.month, now: s.updated, calendar: currentCalendar())
+        let todayFraction = Budget.isTodayNotable(today: s.today, month: s.month) ? s.today / limit : 0
+        item.button?.image = StatusImage.make(fraction: s.month / limit, todayFraction: todayFraction,
+                                              pieColor: Budget.color(ratio: monthRatio),
+                                              textColor: Budget.color(ratio: Budget.ratio(spend: s.today, budget: budget)),
                                               text: Format.dollars(s.today))
         let summary = "\(Format.dollars(s.today)) today (budget \(Format.dollars(budget))), "
             + "\(Format.dollars(s.month)) of \(Format.dollars(limit)) this month"
@@ -111,9 +115,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// What today may cost to stay on track for the monthly cap. Today's color in the menu bar compares against this.
     private func todayBudget(_ s: UsageSummary) -> Double {
+        Budget.today(limit: Settings.monthlyLimit, today: s.today, month: s.month, now: s.updated, calendar: currentCalendar())
+    }
+
+    private func currentCalendar() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone.autoupdatingCurrent
-        return Budget.today(limit: Settings.monthlyLimit, today: s.today, month: s.month, now: s.updated, calendar: calendar)
+        return calendar
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) { rebuildMenu() }

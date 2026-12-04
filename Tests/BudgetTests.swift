@@ -17,13 +17,13 @@ func testBudget() {
           && Budget.ratio(spend: 1, budget: 0) == .infinity, "ratio, including no budget left")
 
     // Budgets: the unspent limit shared over the days left, or an even slice once over the limit.
-    check(close(Budget.daily(limit: 300, spentBefore: 0, monthTotal: 10, day: 1, daysInMonth: 30), 10), "day 1: limit / days")
-    check(close(Budget.daily(limit: 300, spentBefore: 100, monthTotal: 120, day: 11, daysInMonth: 30), 10),
+    check(close(Budget.daily(budget: 300, spentBefore: 0, periodTotal: 10, dayOfPeriod: 1, daysInPeriod: 30), 10), "day 1: limit / days")
+    check(close(Budget.daily(budget: 300, spentBefore: 100, periodTotal: 120, dayOfPeriod: 11, daysInPeriod: 30), 10),
           "$200 left over 20 days (day 11 to 30) is $10")
-    check(close(Budget.daily(limit: 300, spentBefore: 250, monthTotal: 260, day: 30, daysInMonth: 30), 50), "last day: all that's left")
-    check(close(Budget.daily(limit: 300, spentBefore: 290, monthTotal: 310, day: 20, daysInMonth: 30), 10),
+    check(close(Budget.daily(budget: 300, spentBefore: 250, periodTotal: 260, dayOfPeriod: 30, daysInPeriod: 30), 50), "last day: all that's left")
+    check(close(Budget.daily(budget: 300, spentBefore: 290, periodTotal: 310, dayOfPeriod: 20, daysInPeriod: 30), 10),
           "over the limit: limit / days, however much was left")
-    check(close(Budget.daily(limit: 300, spentBefore: 300, monthTotal: 300, day: 20, daysInMonth: 30), 10),
+    check(close(Budget.daily(budget: 300, spentBefore: 300, periodTotal: 300, dayOfPeriod: 20, daysInPeriod: 30), 10),
           "nothing left to share falls back to the even slice")
     check(Budget.daysInMonth(of: feb2020, calendar: cal) == 29, "leap February")
     check(close(Budget.today(limit: 290, today: 5, month: 105, now: feb2020, calendar: cal), 190.0 / Double(29 - cal.component(.day, from: feb2020) + 1)),
@@ -38,8 +38,14 @@ func testBudget() {
     check(over.allSatisfy { close($0.budget, 10) }, "over the limit every day uses limit / days")
 
     // Month pace: the month's spend against the limit spread evenly over the days so far (today counted whole).
-    check(close(Budget.monthToDateBudget(limit: 300, day: 15, daysInMonth: 30), 150), "halfway through: half the limit")
-    check(close(Budget.monthToDateBudget(limit: 290, day: 29, daysInMonth: 29), 290), "last day: the whole limit")
+    // The same functions serve a week: a weekly budget shared over the days of a seven-day period.
+    check(close(Budget.daily(budget: 70, spentBefore: 0, periodTotal: 4, dayOfPeriod: 1, daysInPeriod: 7), 10), "week, day 1: budget / 7")
+    check(close(Budget.daily(budget: 70, spentBefore: 20, periodTotal: 25, dayOfPeriod: 3, daysInPeriod: 7), 10),
+          "week: $50 left over the 5 days from day 3 to 7 is $10")
+    check(close(Budget.daily(budget: 70, spentBefore: 60, periodTotal: 75, dayOfPeriod: 5, daysInPeriod: 7), 10), "week over its budget: an even slice")
+    check(close(Budget.paceBudget(budget: 70, dayOfPeriod: 3, daysInPeriod: 7), 30), "week pace: 3 of 7 days is three tenths of 70")
+    check(close(Budget.paceBudget(budget: 300, dayOfPeriod: 15, daysInPeriod: 30), 150), "halfway through: half the limit")
+    check(close(Budget.paceBudget(budget: 290, dayOfPeriod: 29, daysInPeriod: 29), 290), "last day: the whole limit")
     func paceRatio(_ month: Double, now: Date = feb2020) -> Double { Budget.monthRatio(limit: 290, month: month, now: now, calendar: cal) }
     check(close(paceRatio(290.0 * 15 / 29), 1) && close(Budget.position(ratio: paceRatio(290.0 * 15 / 29)), 1), "exactly on pace is orange")
     check(close(Budget.position(ratio: paceRatio(290.0 * 15 / 29 / 2)), 0.5), "half the pace is halfway along blue to orange")

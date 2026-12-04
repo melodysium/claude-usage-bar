@@ -56,42 +56,43 @@ enum Budget {
         calendar.range(of: .day, in: .month, for: date)?.count ?? 30
     }
 
-    /// What one day may cost.
+    /// What one day may cost, from a budget for the period (a week or a month) that the day is part of.
     ///
-    /// Normally the limit not yet spent, shared evenly over the days left including this one, so staying on budget
-    /// every day lands exactly on the limit. Once the month's total is over the limit there is nothing left to
-    /// share, so each day just gets an even slice of the whole limit.
+    /// Normally the budget not yet spent, shared evenly over the days left including this one, so staying on budget
+    /// every day lands exactly on the budget. Once the period's total is over the budget there is nothing left to
+    /// share, so each day just gets an even slice of the whole budget.
     /// - Parameters:
-    ///   - spentBefore: spend in the month before this day started.
-    ///   - monthTotal: spend in the month so far, this day included.
-    static func daily(limit: Double, spentBefore: Double, monthTotal: Double, day: Int, daysInMonth: Int) -> Double {
-        let even = limit / Double(daysInMonth)
-        let remaining = limit - spentBefore
-        guard monthTotal <= limit, remaining > 0 else { return even }
-        return remaining / Double(max(daysInMonth - day + 1, 1))
+    ///   - spentBefore: spend in the period before this day started.
+    ///   - periodTotal: spend in the period so far, this day included.
+    ///   - dayOfPeriod: 1 for the first day of the period.
+    static func daily(budget: Double, spentBefore: Double, periodTotal: Double, dayOfPeriod: Int, daysInPeriod: Int) -> Double {
+        let even = budget / Double(daysInPeriod)
+        let remaining = budget - spentBefore
+        guard periodTotal <= budget, remaining > 0 else { return even }
+        return remaining / Double(max(daysInPeriod - dayOfPeriod + 1, 1))
     }
 
     /// Today's budget. `month` includes `today`.
     static func today(limit: Double, today: Double, month: Double, now: Date, calendar: Calendar) -> Double {
-        daily(limit: limit, spentBefore: month - today, monthTotal: month,
-              day: calendar.component(.day, from: now), daysInMonth: daysInMonth(of: now, calendar: calendar))
+        daily(budget: limit, spentBefore: month - today, periodTotal: month,
+              dayOfPeriod: calendar.component(.day, from: now), daysInPeriod: daysInMonth(of: now, calendar: calendar))
     }
 
     // MARK: Month pace
 
-    /// What the month may have cost by the end of `day`: the limit spread evenly over the month's days, today counted
-    /// as a whole day (the same way `daily` counts it).
-    static func monthToDateBudget(limit: Double, day: Int, daysInMonth: Int) -> Double {
-        limit * Double(day) / Double(max(daysInMonth, 1))
+    /// What a period (a week or a month) may have cost by the end of `dayOfPeriod`: its budget spread evenly over its
+    /// days, today counted as a whole day (the same way `daily` counts it).
+    static func paceBudget(budget: Double, dayOfPeriod: Int, daysInPeriod: Int) -> Double {
+        budget * Double(dayOfPeriod) / Double(max(daysInPeriod, 1))
     }
 
-    /// The month's spend compared with `monthToDateBudget`, for coloring the menu bar pie with the same curve as a
+    /// The month's spend compared with `paceBudget`, for coloring the menu bar pie with the same curve as a
     /// day. 1 is exactly on pace. The limit is a preference rather than an enforced cap, so going over it just pushes
     /// the color on toward red.
     static func monthRatio(limit: Double, month: Double, now: Date, calendar: Calendar) -> Double {
         ratio(spend: month,
-              budget: monthToDateBudget(limit: limit, day: calendar.component(.day, from: now),
-                                        daysInMonth: daysInMonth(of: now, calendar: calendar)))
+              budget: paceBudget(budget: limit, dayOfPeriod: calendar.component(.day, from: now),
+                                 daysInPeriod: daysInMonth(of: now, calendar: calendar)))
     }
 
     /// Today's share of the month's spend at which the menu bar pie marks where today's spend begins.
@@ -129,7 +130,7 @@ enum Budget {
         return costs.enumerated().map { index, cost in
             let day = index + 1
             let entry = Day(day: day, before: before, cost: cost,
-                            budget: daily(limit: limit, spentBefore: before, monthTotal: total, day: day, daysInMonth: length))
+                            budget: daily(budget: limit, spentBefore: before, periodTotal: total, dayOfPeriod: day, daysInPeriod: length))
             before += cost
             return entry
         }

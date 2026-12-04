@@ -92,6 +92,8 @@
 1 two messages on one day are summed
 1 under the cutoff shows cents
 1 unknown model flagged, synthetic ignored: 1
+1 week over its budget: an even slice
+1 week pace: 3 of 7 days is three tenths of 70
 1 week starting on weekday 1 holds the date and starts at midnight
 1 week starting on weekday 2 holds the date and starts at midnight
 1 week starting on weekday 3 holds the date and starts at midnight
@@ -99,4 +101,6 @@
 1 week starting on weekday 5 holds the date and starts at midnight
 1 week starting on weekday 6 holds the date and starts at midnight
 1 week starting on weekday 7 holds the date and starts at midnight
+1 week, day 1: budget / 7
+1 week: $50 left over the 5 days from day 3 to 7 is $10
 1 weeks start on Sunday unless told otherwise

@@ -11,6 +11,7 @@
 1 History keeps the original $100 rule
 1 a Monday week starts on March 30
 1 a NaN or negative cents threshold becomes the default
+1 a TZ override reaches both the current and the autoupdating time zone
 1 a budget can be cleared
 1 a budget of -0 is not a budget
 1 a budget of 0 is not a budget (it is below the minimum)

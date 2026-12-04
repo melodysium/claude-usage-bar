@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Guards the Core/App split (see docs/specs/menu-bar-customization/design.md, Boundaries). Usage: guard-core.sh [repo-root]
+# Fails (exit 1) and prints every violation; never stops at the first one.
+set -uo pipefail
+root="${1:-$(dirname "$0")/..}"
+cd "$root"
+bad=0
+fail() { echo "GUARD FAIL: $*"; bad=1; }
+
+# 1. Every Swift file under Sources/ must be directly in Core/ or App/ (a nested file would be compiled by nothing).
+while IFS= read -r f; do
+    fail "$f is not directly in Sources/Core or Sources/App, so no glob compiles it"
+done < <(find Sources -name '*.swift' | grep -vE '^Sources/(Core|App)/[^/]+\.swift$' || true)
+
+# 2. Core imports Foundation and nothing else (allow-list). Each import is judged, so a second bad one is still caught.
+for f in Sources/Core/*.swift; do
+    [ -e "$f" ] || continue
+    # Find import statements, including after `;`, behind attributes, with kind keywords and sub-modules.
+    while IFS= read -r module; do
+        [ "$module" = "Foundation" ] || fail "$f imports $module"
+    done < <(perl -ne '
+        while (/(?:^|;)\s*(?:@\w+(?:\([^)]*\))?\s+)*import\s+(?:(?:struct|class|enum|protocol|func|var|let|typealias)\s+)?([A-Za-z_][A-Za-z0-9_]*)/g) { print "$1\n" }
+    ' "$f")
+    # Conditional imports hide a framework from the check above.
+    if grep -nE '#if[[:space:]]+(canImport|os)\(' "$f" >/dev/null; then fail "$f uses a conditional import (#if canImport/os)"; fi
+done
+
+# 3. Ambient state (clock, time zone, locale, process, defaults, notifications, file system) only in the named effect files.
+# Files allowed to touch ambient state. Adding one weakens this check and needs the maintainer's approval.
+effects=(UsageScanner.swift ConfigStore.swift Settings.swift)
+for f in Sources/Core/*.swift; do
+    [ -e "$f" ] || continue
+    name=$(basename "$f")
+    skip=0; for e in "${effects[@]}"; do [ "$name" = "$e" ] && skip=1; done
+    [ $skip = 1 ] && continue
+    # Strip // comments before looking.
+    hits=$(sed -E 's://.*$::' "$f" | grep -nE 'Date\(\)|Date\.now|autoupdatingCurrent|\.current\b|ProcessInfo|UserDefaults|NotificationCenter|FileManager|Locale\(|NSLocale' || true)
+    [ -n "$hits" ] && fail "$f uses ambient state: $(echo "$hits" | head -3 | tr '\n' ' ')"
+done
+
+exit $bad

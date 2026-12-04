@@ -1,6 +1,6 @@
 # Menu bar customization: design
 
-Status: final, 2026-12-04. Design only; nothing here is implemented. The requirements are in
+Status: final, 2026-12-04; implemented on 2026-12-04 (steps 0–10 below). The requirements are in
 [requirements.md](requirements.md) and are not repeated here.
 
 Read this if you are implementing configurable menu bar elements. It says what to build, in what order, and why the

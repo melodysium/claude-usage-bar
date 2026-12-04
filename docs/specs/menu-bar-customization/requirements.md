@@ -1,6 +1,6 @@
 # Menu bar customization: requirements
 
-Status: settled 2026-12-04. Requirements only; the design is in [design.md](design.md). Ideas considered and dropped
+Status: settled 2026-12-04, implemented the same day. The design is in [design.md](design.md). Ideas considered and dropped
 are under [Rejected](#rejected).
 
 Read this if you are designing or implementing configurable menu bar elements. For how budgets and colors work

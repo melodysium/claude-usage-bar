@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Compiles the scanner + pricing with the checks in Tests/main.swift and runs them.
+# Compiles Sources/Core (no AppKit) with the checks in Tests/ and runs them.
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build
-swiftc -swift-version 5 Sources/Pricing.swift Sources/UsageScanner.swift Sources/HistoryPoints.swift Sources/Budget.swift Sources/Format.swift Sources/EasterEgg.swift Sources/Settings.swift Tests/main.swift -o build/tests
+swiftc -swift-version 5 Sources/Core/*.swift Tests/*.swift -o build/tests
 build/tests

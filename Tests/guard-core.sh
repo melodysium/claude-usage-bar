@@ -33,14 +33,24 @@ for f in Sources/Core/*.swift; do
     name=$(basename "$f")
     skip=0; for e in "${effects[@]}"; do [ "$name" = "$e" ] && skip=1; done
     [ $skip = 1 ] && continue
-    # Strip // comments before looking.
-    hits=$(sed -E 's://.*$::' "$f" | grep -nE 'Date\(\)|Date\.now|autoupdatingCurrent|\.current\b|ProcessInfo|UserDefaults|NotificationCenter|FileManager|Locale\(|NSLocale' || true)
+    # Strip // comments (but not the // of a URL) before looking.
+    hits=$(sed -E 's#([^:])//.*$#\1#' "$f" | grep -nE 'Date\(\)|Date\.init|Date\(timeIntervalSinceNow|Date\.now|(TimeZone|Locale|Calendar)\.(current|autoupdatingCurrent)|NSLocale|NSCalendar|ProcessInfo|UserDefaults|NotificationCenter|FileManager|FileHandle|(Data|String|NSData)\(contentsOf|contentsOfFile|UUID\(\)|DispatchTime|getenv|Bundle\.main|NSHomeDirectory' || true)
     [ -n "$hits" ] && fail "$f uses ambient state: $(echo "$hits" | head -3 | tr '\n' ' ')"
 done
 
 # 4. Periods is the only place a calendar is built, so every part of the app cuts days, weeks and months the same way.
 while IFS= read -r hit; do
     fail "calendar built outside Periods.swift: $hit"
-done < <(grep -rn 'Calendar(identifier' Sources | grep -v '^Sources/Core/Periods.swift:' || true)
+done < <(grep -rnE 'Calendar\(identifier|NSCalendar|Calendar\.current' Sources | grep -v '^Sources/Core/Periods.swift:' || true)
+
+# 5. Only these files may write the configuration (call the store's commit or apply). Adding one needs the maintainer's
+# approval; the editor, import and reset code will be named here when it exists.
+writers=()
+while IFS= read -r hit; do
+    file=${hit%%:*}
+    [ "$(basename "$file")" = ConfigStore.swift ] && continue
+    allowed=0; for w in ${writers[@]+"${writers[@]}"}; do [ "$file" = "$w" ] && allowed=1; done
+    [ $allowed = 1 ] || fail "$file writes the configuration but is not an allowed writer: $hit"
+done < <(grep -rnE '[sS]tore[A-Za-z]*(\.|\?\.)(commit|apply)\(' Sources || true)
 
 exit $bad

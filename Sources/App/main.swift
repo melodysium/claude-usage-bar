@@ -120,7 +120,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// The machine's own time zone and first weekday, read once per scan so a change of either rescans.
     private func scanInputs() -> ScanInputs {
-        ScanInputs(logsFolder: Settings.logsFolder, timeZone: .current,
+        // A fixed zone resolved now (the autoupdating one never compares unequal), so a change of the machine's zone is a changed input.
+        ScanInputs(logsFolder: Settings.logsFolder,
+                   timeZone: TimeZone(identifier: TimeZone.autoupdatingCurrent.identifier) ?? .current,
                    firstWeekday: Calendar.autoupdatingCurrent.firstWeekday, refreshSeconds: Settings.refreshSeconds)
     }
 

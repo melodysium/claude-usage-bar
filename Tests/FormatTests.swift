@@ -13,6 +13,8 @@ func testFormat() {
     check(Format.dollars(-250, centsBelow: 100) == "-$250" && Format.dollars(-99.996, centsBelow: 100) == "-$100",
           "the cutoff compares the size of a negative amount")
     check(Format.dollars(-0.4, centsBelow: 0) == "$0" && Format.dollars(-0.004, centsBelow: 100) == "$0.00", "nothing rounds to a minus zero")
+    check(Format.dollars(-0.5, centsBelow: 0) == "$0" && Format.dollars(-2.5, centsBelow: 0) == "-$2" && Format.dollars(-1.5, centsBelow: 0) == "-$2",
+          "the sign follows the printed digits, so a half that prints as 0 has none")
     check(Format.historyCents == 100, "History keeps the original $100 rule")
     check(Settings.centsBelowChoices == [0, 1, 10, 100, 1000, .infinity], "choices: 0, powers of ten to 1000, infinity")
     check(Settings.centsBelowChoices[Settings.defaultCentsBelowIndex] == 100, "default is the original $100 behavior")

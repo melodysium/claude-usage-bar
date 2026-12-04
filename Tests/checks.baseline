@@ -92,6 +92,7 @@
 1 the last second before the week start belongs to the previous week
 1 the month starts at local midnight on the 1st
 1 the original line is first
+1 the sign follows the printed digits, so a half that prints as 0 has none
 1 the summary carries the inputs and the time it was made for
 1 the whole limit spent by the end of the month is exactly on pace
 1 this month: day 1 through today (Feb 3)

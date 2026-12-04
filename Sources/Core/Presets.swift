@@ -23,14 +23,17 @@ struct Preset {
         return Preset(name: name, summary: summary, menuBar: menuBar)
     }
 
+    /// What every preset's text amounts use: cents only below $10, so a larger amount reads as whole dollars.
+    static let centsBelow = CentsSetting.below(10)
+
     static let all: [Preset] = [
         make("Classic", "A pie for the month and today's spend",
-             [Element(type: .pie, scope: .month), Element(type: .usageText, scope: .day)]),
+             [Element(type: .pie, scope: .month), Element(type: .usageText, scope: .day, centsBelow: centsBelow)]),
         make("Daily", "Today's spend, colored against today's budget",
-             [Element(type: .usageText, scope: .day)]),
+             [Element(type: .usageText, scope: .day, centsBelow: centsBelow)]),
         make("Weekly", "A bar and the amount for the week",
-             [Element(type: .barHorizontal, scope: .week), Element(type: .usageText, scope: .week)]),
+             [Element(type: .barHorizontal, scope: .week), Element(type: .usageText, scope: .week, centsBelow: centsBelow)]),
         make("Left today", "What is left of today's budget",
-             [Element(type: .remainingText, scope: .day, labelSuffix: ElementLabel(text: " left", color: .menuBarColor))]),
+             [Element(type: .remainingText, scope: .day, labelSuffix: ElementLabel(text: " left", color: .menuBarColor), centsBelow: centsBelow)]),
     ]
 }

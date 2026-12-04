@@ -95,7 +95,7 @@ private struct HistoryView: View {
                     Text(summaryTitle(points.count))
                         .fontWeight(.semibold)
                     Spacer()
-                    Text("Total \(Format.dollars(points.reduce(0) { $0 + $1.cost }))").fontWeight(.semibold)
+                    Text("Total \(Format.dollars(points.reduce(0) { $0 + $1.cost }, centsBelow: Format.historyCents))").fontWeight(.semibold)
                 }
                 Divider()
                 ScrollView {
@@ -104,7 +104,7 @@ private struct HistoryView: View {
                             HStack {
                                 Text(label(point.start))
                                 Spacer()
-                                Text(Format.dollars(point.cost))
+                                Text(Format.dollars(point.cost, centsBelow: Format.historyCents))
                                     .monospacedDigit()
                                     .foregroundColor(point.cost == 0 ? .secondary : .primary)
                             }
@@ -174,7 +174,7 @@ private struct MonthToDateView: View {
                 HStack {
                     Text("This month so far").fontWeight(.semibold)
                     Spacer()
-                    Text("\(Format.dollars(total)) of \(Format.dollars(limit))").fontWeight(.semibold)
+                    Text("\(Format.dollars(total, centsBelow: Format.historyCents)) of \(Format.dollars(limit, centsBelow: Format.historyCents))").fontWeight(.semibold)
                 }
                 Text(explanation)
                     .font(.system(size: 11))
@@ -236,7 +236,7 @@ private struct MonthToDateView: View {
     }
 
     private func dollarLabel(_ v: Double) -> some View {
-        Text(Format.dollars(v, centsBelow: v.rounded() == v ? 0 : Settings.centsBelow))
+        Text(Format.dollars(v, centsBelow: v.rounded() == v ? 0 : Format.historyCents))
     }
 
     /// "budget: $X" under today's day number. Centered on the day, except near either end of the month, where it
@@ -246,7 +246,7 @@ private struct MonthToDateView: View {
         let x = plot.minX + (proxy.position(forX: Double(today.day)) ?? 0)
         let side: Alignment = today.day <= 3 ? .leading : (today.day >= length - 2 ? .trailing : .center)
         // A zero-width frame puts the text's start, middle or end exactly on the day, whatever its width.
-        return Text("budget: \(Format.dollars(today.budget))")
+        return Text("budget: \(Format.dollars(today.budget, centsBelow: Format.historyCents))")
             .foregroundColor(budgetColor)
             .fixedSize()
             .frame(width: 0, alignment: side)

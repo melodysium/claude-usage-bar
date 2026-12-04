@@ -9,6 +9,11 @@ func testFormat() {
     check(Format.dollars(0.4, centsBelow: 0) == "$0" && Format.dollars(12.34, centsBelow: 0) == "$12", "0 never shows cents")
     check(Format.dollars(123456.78, centsBelow: .infinity) == "$123456.78", "infinity always shows cents")
     check(Format.dollars(999.99, centsBelow: 1000) == "$999.99" && Format.dollars(1000, centsBelow: 1000) == "$1000", "1000 cutoff")
+    check(Format.dollars(-3, centsBelow: 0) == "-$3" && Format.dollars(-3, centsBelow: 100) == "-$3.00", "a negative amount puts the sign before the $")
+    check(Format.dollars(-250, centsBelow: 100) == "-$250" && Format.dollars(-99.996, centsBelow: 100) == "-$100",
+          "the cutoff compares the size of a negative amount")
+    check(Format.dollars(-0.4, centsBelow: 0) == "$0" && Format.dollars(-0.004, centsBelow: 100) == "$0.00", "nothing rounds to a minus zero")
+    check(Format.historyCents == 100, "History keeps the original $100 rule")
     check(Settings.centsBelowChoices == [0, 1, 10, 100, 1000, .infinity], "choices: 0, powers of ten to 1000, infinity")
     check(Settings.centsBelowChoices[Settings.defaultCentsBelowIndex] == 100, "default is the original $100 behavior")
     check(Format.centsThreshold(0) == "$0 (never)" && Format.centsThreshold(.infinity) == "∞ (always)"

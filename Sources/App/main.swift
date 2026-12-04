@@ -106,9 +106,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.image = StatusImage.make(fraction: s.month / limit, todayFraction: todayFraction,
                                               pieColor: Budget.color(ratio: monthRatio),
                                               textColor: Budget.color(ratio: Budget.ratio(spend: s.today, budget: budget)),
-                                              text: Format.dollars(s.today))
-        let summary = "\(Format.dollars(s.today)) today (budget \(Format.dollars(budget))), "
-            + "\(Format.dollars(s.month)) of \(Format.dollars(limit)) this month"
+                                              text: Format.dollars(s.today, centsBelow: Settings.centsBelow))
+        let summary = "\(Format.dollars(s.today, centsBelow: Settings.centsBelow)) today (budget \(Format.dollars(budget, centsBelow: Settings.centsBelow))), "
+            + "\(Format.dollars(s.month, centsBelow: Settings.centsBelow)) of \(Format.dollars(limit, centsBelow: Settings.centsBelow)) this month"
         item.button?.toolTip = "Claude usage (estimated): " + summary
         item.button?.setAccessibilityLabel("Claude usage, estimated: " + summary)
     }
@@ -134,8 +134,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 addInfo("No Claude Code logs found at \(Settings.logsFolder.path)")
             }
             let percent = min((s.month / limit * 100).rounded(), 9999)
-            addInfo("Today: \(Format.dollars(s.today)) (budget \(Format.dollars(todayBudget(s))) to stay on track)")
-            addInfo("This month: \(Format.dollars(s.month)) of \(Format.dollars(limit)) (\(Int(percent))%)")
+            addInfo("Today: \(Format.dollars(s.today, centsBelow: Settings.centsBelow)) (budget \(Format.dollars(todayBudget(s), centsBelow: Settings.centsBelow)) to stay on track)")
+            addInfo("This month: \(Format.dollars(s.month, centsBelow: Settings.centsBelow)) of \(Format.dollars(limit, centsBelow: Settings.centsBelow)) (\(Int(percent))%)")
             if s.unpricedMessages > 0 {
                 addInfo("⚠︎ \(s.unpricedMessages) messages used models with no known price (counted as $0)")
             }

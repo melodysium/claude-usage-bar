@@ -5,6 +5,8 @@
 1 1x, 2x, 4x, 8x, 16x are evenly spaced: [1.0, 1.25, 1.5, 1.75, 2.0]
 1 2x the pace is a quarter of the way to red
 1 4x the pace is halfway to red
+1 History keeps the original $100 rule
+1 a negative amount puts the sign before the $
 1 a week may start in the previous month
 1 a week that spans the March daylight saving change still starts at local midnight on Monday
 1 an out-of-range first weekday is clamped
@@ -56,6 +58,7 @@
 1 no spend is blue
 1 no spend: not notable; all of it today: notable
 1 nothing left to share falls back to the even slice
+1 nothing rounds to a minus zero
 1 old usage stays out of today and this month
 1 over the cutoff rounds to dollars
 1 over the limit every day uses limit / days
@@ -73,6 +76,7 @@
 1 streamed lines counted once: got 0.017159900000000002, want 0.017159900000000002
 1 summary skips files untouched this month: 0.001004
 1 the calendar is Gregorian in the given zone
+1 the cutoff compares the size of a negative amount
 1 the cutoff itself is whole dollars (the old behavior)
 1 the last second before the week start belongs to the previous week
 1 the month starts at local midnight on the 1st

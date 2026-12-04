@@ -38,4 +38,9 @@ for f in Sources/Core/*.swift; do
     [ -n "$hits" ] && fail "$f uses ambient state: $(echo "$hits" | head -3 | tr '\n' ' ')"
 done
 
+# 4. Periods is the only place a calendar is built, so every part of the app cuts days, weeks and months the same way.
+while IFS= read -r hit; do
+    fail "calendar built outside Periods.swift: $hit"
+done < <(grep -rn 'Calendar(identifier' Sources | grep -v '^Sources/Core/Periods.swift:' || true)
+
 exit $bad

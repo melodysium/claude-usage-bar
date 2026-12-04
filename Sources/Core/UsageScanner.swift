@@ -66,9 +66,7 @@ final class UsageScanner {
     }
 
     private func gregorianCalendar() -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone.autoupdatingCurrent
-        return calendar
+        Periods.calendar(timeZone: .autoupdatingCurrent)
     }
 
     // MARK: Summary (every refresh)

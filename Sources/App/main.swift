@@ -119,9 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func currentCalendar() -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone.autoupdatingCurrent
-        return calendar
+        Periods.calendar(timeZone: .autoupdatingCurrent)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) { rebuildMenu() }

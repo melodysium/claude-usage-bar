@@ -19,11 +19,7 @@ func line(_ request: String, model: String = "claude-sonnet-5-5", output: Int, i
     """
 }
 func cost(_ output: Double) -> Double { (2.0 * 2 + output * 10) / 1e6 }
-let cal: Calendar = {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone.autoupdatingCurrent
-    return calendar
-}()
+let cal = Periods.calendar(timeZone: .autoupdatingCurrent)
 let iso = ISO8601DateFormatter()
 func day(_ stamp: String) -> Date { cal.startOfDay(for: iso.date(from: stamp)!) }
 func hour(_ stamp: String) -> Date { cal.dateInterval(of: .hour, for: iso.date(from: stamp)!)!.start }

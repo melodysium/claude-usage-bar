@@ -16,9 +16,7 @@ final class HistoryModel: ObservableObject {
     }
 
     var calendar: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone.autoupdatingCurrent
-        return c
+        Periods.calendar(timeZone: .autoupdatingCurrent)
     }
 
     var points: [HistoryPoint] {

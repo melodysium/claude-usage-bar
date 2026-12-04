@@ -46,8 +46,8 @@ done < <(grep -rnE 'Calendar\(identifier|NSCalendar|Calendar\.current' Sources |
 # 5. Only these files may write the configuration (call the store's commit or apply). Adding one needs the maintainer's
 # approval; the editor, import and reset code will be named here when it exists.
 # SettingsWindow.swift: the budget fields, week start and refresh interval. ConfigActions.swift: import, paste, presets and
-# reset (the design's confirmed replacements).
-writers=(Sources/App/SettingsWindow.swift Sources/App/ConfigActions.swift)
+# reset (the design's confirmed replacements). WelcomePanel.swift: the first-launch choice.
+writers=(Sources/App/SettingsWindow.swift Sources/App/ConfigActions.swift Sources/App/WelcomePanel.swift)
 while IFS= read -r hit; do
     file=${hit%%:*}
     [ "$(basename "$file")" = ConfigStore.swift ] && continue

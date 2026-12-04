@@ -10,6 +10,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let store = ConfigStore()
     private lazy var actions = ConfigActions(store: store)
     private lazy var settingsWindow = SettingsWindowController(store: store, actions: actions)
+    private lazy var welcomePanel = WelcomePanelController(store: store, actions: actions) { [weak self] scope in
+        self?.settingsWindow.show(focusing: scope)
+    }
     private lazy var aboutWindow = AboutWindowController(store: store)
     private lazy var historyWindow = HistoryWindowController(store: store)
     private var timer: Timer?
@@ -34,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         historyWindow.requestReload = { [weak self] in self?.loadHistory() }
         scheduleTimer()
         refresh()
-        if store.status == .absent { settingsWindow.show() }   // first launch: ask for the budgets
+        if store.status == .absent { welcomePanel.show() }   // first launch
     }
 
     /// Accessory apps show no menu bar of their own, but this makes Cmd+C/V/A/W work in our windows.

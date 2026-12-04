@@ -7,18 +7,42 @@
 1 4x the pace is halfway to red
 1 History keeps the original $100 rule
 1 a Monday week starts on March 30
+1 a NaN or negative cents threshold becomes the default
+1 a budget can be cleared
 1 a duplicate across files counts once in the window: 0.005208
 1 a file last touched in the week but before this month is read
 1 a file untouched since before the window is not read: 1
+1 a menu bar can be empty
+1 a menu bar holds six elements and then cannot add
 1 a missing folder gives an empty summary that still says what it covers
 1 a negative amount puts the sign before the $
 1 a week may start in the previous month
 1 a week that spans the March daylight saving change still starts at local midnight on Monday
+1 adding a seventh element is refused and changes nothing
+1 all 27 type and scope combinations hold exactly the applicable properties, with their values kept
+1 amount(for:) reads the scope's own budget
+1 an applicable marker defaults to none and an inapplicable one is absent
+1 an element built with defaults has standard color, empty labels and cents below 100
+1 an element stores a zero threshold as never
 1 an out-of-range first weekday is clamped
 1 an unknown newer model must stay unpriced, not match opus-5
 1 another day in the same month
 1 appended line + 1h cache write: got 0.0311639, want 0.0311639
+1 assigning an inapplicable property does not store it
+1 assigning an invalid budget is ignored
+1 assigning an invalid refresh interval is ignored
+1 assigning nil to an applicable property restores its default
+1 building a menu bar from seven elements fails and from six succeeds
+1 building budgets leaves invalid amounts unset
 1 cached older days do not leak past the new coverage: 2
+1 cents 0 is never and infinity is always
+1 cents settings map to the Format.dollars threshold
+1 changing a pie to a dot drops the marker
+1 changing between types that both have cents keeps the value
+1 changing the scope back restores the default marker
+1 changing the scope drops the marker
+1 changing the type back restores the default, not the dropped value
+1 changing the type drops a property that stops applying
 1 changing the week start changes the inputs
 1 choices: 0, powers of ten to 1000, infinity
 1 coverage starts at the month start when that is earlier
@@ -33,7 +57,11 @@
 1 days holds only days from coversFrom on, even though the file also has March 28: 3
 1 days roll up into their month
 1 default is the original $100 behavior
+1 dot needs a budget only for the standard color
+1 duplicate inserts an equal copy after the original
+1 duplicating on a full menu bar is refused and changes nothing
 1 each day's budget uses only what was spent before it: [10.0, 10.0, 10.37037037037037]
+1 element types have kebab-case raw values
 1 exact id
 1 exactly on pace is orange
 1 exactly the budget is orange
@@ -44,6 +72,9 @@
 1 green and yellow sit a third of the way along
 1 half the pace is halfway along blue to orange
 1 halfway through: half the limit
+1 hex colors are stored in lowercase
+1 hex colors expose their channels
+1 hex colors reject the short form, alpha, a missing hash and non-hex digits
 1 history reads old files and keeps the larger copy of a request seen in two files: 0.016008
 1 history: missing folder reported
 1 hour keys match Calendar's hour boundaries
@@ -52,6 +83,7 @@
 1 hourly: gaps are $0
 1 hue falls steadily up to the budget
 1 infinity always shows cents
+1 labels are kept exactly as given, with their spaces
 1 largest-output copy wins across files: 0.005004
 1 last day: all that's left
 1 last day: the whole limit
@@ -63,6 +95,9 @@
 1 missing folder reported
 1 month days run from 1 to today
 1 monthly: from first month with usage to this month
+1 move back restores the order
+1 move puts the element at the target index
+1 moves out of range are refused
 1 never repeats the current phrase
 1 next month is separate
 1 no spend (or nonsense) is blue
@@ -77,23 +112,35 @@
 1 partial last line counted once it is complete: 0.00020399999999999997
 1 phrases are unique
 1 phrases fit on one line: []
+1 pie and budget-text need a budget whatever the color
 1 price modifiers: got 0.1541204, want 0.1541204
+1 random add, remove, move, duplicate and update sequences never exceed six elements
 1 ratio, including no budget left
+1 refresh below 10 seconds or not finite falls back to 60
+1 remove drops one element and ignores a bad index
+1 reset keeps the budgets and resets everything else
+1 resetting the default config changes nothing
 1 rounds up across the cutoff instead of showing $100.00
 1 running totals; empty days are flat
 1 same request in two files counted once, truncated file re-read: 0.017159900000000002
+1 scopes are day, week, month
 1 slider labels
 1 spend with no limit is off the scale
 1 streamed lines counted once: got 0.017159900000000002, want 0.017159900000000002
 1 summary skips files untouched this month: 0.001004
 1 the calendar is Gregorian in the given zone
+1 the config version is 1
 1 the cutoff compares the size of a negative amount
 1 the cutoff itself is whole dollars (the old behavior)
+1 the default config is a day and a month usage-text, suffixed d and m
+1 the default settings have no budgets, the locale week start and a 60 second refresh
 1 the last second before the week start belongs to the previous week
 1 the month starts at local midnight on the 1st
 1 the original line is first
+1 the random sequences reach both a full and an empty menu bar
 1 the sign follows the printed digits, so a half that prints as 0 has none
 1 the summary carries the inputs and the time it was made for
+1 the traits table in the checks lists every element type
 1 the whole limit spent by the end of the month is exactly on pace
 1 this month: day 1 through today (Feb 3)
 1 this month: only this month's days count
@@ -102,11 +149,112 @@
 1 today is notable from a tenth of the month's spend
 1 today is part of the month
 1 today's budget leaves out today's own spend
+1 traits: budget need and no-budget rendering for bar-horizontal
+1 traits: budget need and no-budget rendering for bar-vertical
+1 traits: budget need and no-budget rendering for budget-text
+1 traits: budget need and no-budget rendering for dot
+1 traits: budget need and no-budget rendering for percent-text
+1 traits: budget need and no-budget rendering for pie
+1 traits: budget need and no-budget rendering for remaining-text
+1 traits: budget need and no-budget rendering for ring
+1 traits: budget need and no-budget rendering for usage-text
+1 traits: cents for bar-horizontal
+1 traits: cents for bar-vertical
+1 traits: cents for budget-text
+1 traits: cents for dot
+1 traits: cents for percent-text
+1 traits: cents for pie
+1 traits: cents for remaining-text
+1 traits: cents for ring
+1 traits: cents for usage-text
+1 traits: centsBelow for bar-horizontal day
+1 traits: centsBelow for bar-horizontal month
+1 traits: centsBelow for bar-horizontal week
+1 traits: centsBelow for bar-vertical day
+1 traits: centsBelow for bar-vertical month
+1 traits: centsBelow for bar-vertical week
+1 traits: centsBelow for budget-text day
+1 traits: centsBelow for budget-text month
+1 traits: centsBelow for budget-text week
+1 traits: centsBelow for dot day
+1 traits: centsBelow for dot month
+1 traits: centsBelow for dot week
+1 traits: centsBelow for percent-text day
+1 traits: centsBelow for percent-text month
+1 traits: centsBelow for percent-text week
+1 traits: centsBelow for pie day
+1 traits: centsBelow for pie month
+1 traits: centsBelow for pie week
+1 traits: centsBelow for remaining-text day
+1 traits: centsBelow for remaining-text month
+1 traits: centsBelow for remaining-text week
+1 traits: centsBelow for ring day
+1 traits: centsBelow for ring month
+1 traits: centsBelow for ring week
+1 traits: centsBelow for usage-text day
+1 traits: centsBelow for usage-text month
+1 traits: centsBelow for usage-text week
+1 traits: color and labels apply to bar-horizontal day
+1 traits: color and labels apply to bar-horizontal month
+1 traits: color and labels apply to bar-horizontal week
+1 traits: color and labels apply to bar-vertical day
+1 traits: color and labels apply to bar-vertical month
+1 traits: color and labels apply to bar-vertical week
+1 traits: color and labels apply to budget-text day
+1 traits: color and labels apply to budget-text month
+1 traits: color and labels apply to budget-text week
+1 traits: color and labels apply to dot day
+1 traits: color and labels apply to dot month
+1 traits: color and labels apply to dot week
+1 traits: color and labels apply to percent-text day
+1 traits: color and labels apply to percent-text month
+1 traits: color and labels apply to percent-text week
+1 traits: color and labels apply to pie day
+1 traits: color and labels apply to pie month
+1 traits: color and labels apply to pie week
+1 traits: color and labels apply to remaining-text day
+1 traits: color and labels apply to remaining-text month
+1 traits: color and labels apply to remaining-text week
+1 traits: color and labels apply to ring day
+1 traits: color and labels apply to ring month
+1 traits: color and labels apply to ring week
+1 traits: color and labels apply to usage-text day
+1 traits: color and labels apply to usage-text month
+1 traits: color and labels apply to usage-text week
+1 traits: marker for bar-horizontal day
+1 traits: marker for bar-horizontal month
+1 traits: marker for bar-horizontal week
+1 traits: marker for bar-vertical day
+1 traits: marker for bar-vertical month
+1 traits: marker for bar-vertical week
+1 traits: marker for budget-text day
+1 traits: marker for budget-text month
+1 traits: marker for budget-text week
+1 traits: marker for dot day
+1 traits: marker for dot month
+1 traits: marker for dot week
+1 traits: marker for percent-text day
+1 traits: marker for percent-text month
+1 traits: marker for percent-text week
+1 traits: marker for pie day
+1 traits: marker for pie month
+1 traits: marker for pie week
+1 traits: marker for remaining-text day
+1 traits: marker for remaining-text month
+1 traits: marker for remaining-text week
+1 traits: marker for ring day
+1 traits: marker for ring month
+1 traits: marker for ring week
+1 traits: marker for usage-text day
+1 traits: marker for usage-text month
+1 traits: marker for usage-text week
 1 two messages in one hour are summed
 1 two messages on one day are summed
 1 under the cutoff shows cents
 1 unknown model flagged, synthetic ignored: 1
 1 unpriced messages count this month only: 1
+1 update goes through normalization and ignores a bad index
+1 usage-text needs a budget only for the standard color
 1 week over its budget: an even slice
 1 week pace: 3 of 7 days is three tenths of 70
 1 week starting on weekday 1 holds the date and starts at midnight
@@ -116,6 +264,8 @@
 1 week starting on weekday 5 holds the date and starts at midnight
 1 week starting on weekday 6 holds the date and starts at midnight
 1 week starting on weekday 7 holds the date and starts at midnight
+1 week starts are locale and the weekdays
+1 week starts map to Calendar weekday numbers
 1 week, day 1: budget / 7
 1 week: $50 left over the 5 days from day 3 to 7 is $10
 1 weeks start on Sunday unless told otherwise

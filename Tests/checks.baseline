@@ -15,6 +15,8 @@
 1 a budget of -0 is not a budget
 1 a budget of 0 is not a budget (it is below the minimum)
 1 a color must be an object
+1 a commit is one write and one notification
+1 a commit writes the config key and nothing else, and removes nothing
 1 a document with sixteen independent faults gives sixteen problems at sixteen distinct paths
 1 a duplicate across files counts once in the window: 0.005208
 1 a file last touched in the week but before this month is read
@@ -25,16 +27,34 @@
 1 a menu bar holds six elements and then cannot add
 1 a missing folder gives an empty summary that still says what it covers
 1 a negative amount puts the sign before the $
+1 a new store over the committed text reads the same config without writing
 1 a null budget group is a problem
 1 a null refresh interval is a problem
+1 a plan is stale only when the config differs from its base
+1 a plan made before the config changed is stale: nothing is written and nothing is posted
+1 a plan with a problem changes nothing: the stored text is identical and no notification is posted
 1 a plan with problems still records what it was computed from
 1 a present empty element list clears the menu bar
 1 a present menuBar replaces the list and an absent settings group is unchanged
 1 a present menuBar without elements takes the default elements
 1 a present settings group leaves an absent menuBar unchanged
+1 a second store over an invalid string (a document with a problem) is invalid too
+1 a second store over an invalid string (a newer version) is invalid too
+1 a second store over an invalid string (an array) is invalid too
+1 a second store over an invalid string (an empty string) is invalid too
+1 a second store over an invalid string (garbage) is invalid too
 1 a seven-element document is one problem
 1 a six-element document is accepted
+1 a stored empty document is a stored default config
+1 a stored number is invalid
+1 a stored string that is a document with a problem is invalid and the config is the default
+1 a stored string that is a newer version is invalid and the config is the default
+1 a stored string that is an array is invalid and the config is the default
+1 a stored string that is an empty string is invalid and the config is the default
+1 a stored string that is garbage is invalid and the config is the default
+1 a valid stored config, even with an unknown key, is read without being rewritten
 1 a value on a standard color is dropped with a warning
+1 a warnings-only import applies as one commit and leaves absent groups unchanged
 1 a week may start in the previous month
 1 a week that spans the March daylight saving change still starts at local midnight on Monday
 1 adding a seventh element is refused and changes nothing
@@ -47,6 +67,14 @@
 1 an empty document leaves every group unchanged and records what it was computed from
 1 an empty element list is accepted
 1 an empty menu bar is exported as an empty list
+1 an import that changes budgets, week start, refresh and menu bar is one write and one notification
+1 an import with one problem has no config, even though the rest is valid
+1 an import with only warnings has a config
+1 an invalid stored string (a document with a problem) stays byte-identical through init, reads and unrelated changes
+1 an invalid stored string (a newer version) stays byte-identical through init, reads and unrelated changes
+1 an invalid stored string (an array) stays byte-identical through init, reads and unrelated changes
+1 an invalid stored string (an empty string) stays byte-identical through init, reads and unrelated changes
+1 an invalid stored string (garbage) stays byte-identical through init, reads and unrelated changes
 1 an out-of-range first weekday is clamped
 1 an unknown newer model must stay unpriced, not match opus-5
 1 an unknown version is rejected without judging the rest by this version's rules
@@ -76,8 +104,10 @@
 1 changing the type drops a property that stops applying
 1 changing the week start changes the inputs
 1 choices: 0, powers of ten to 1000, infinity
+1 committing the default from first launch stores the default config's JSON
 1 coverage starts at the month start when that is earlier
 1 coverage starts at the week start when that is before the month start
+1 creating and reading an absent store writes nothing, removes nothing and posts nothing
 1 curve colors are full strength
 1 daily: 30 days ending today
 1 daily: starts 29 days before today
@@ -184,6 +214,7 @@
 1 last day: the whole limit
 1 last month's days in the week keep their own totals
 1 leap February
+1 legacy keys alone do not make a config: it is still first launch
 1 line straddling the chunk boundary is parsed: 0.001004
 1 linear below the budget
 1 midnight on the first weekday is its own week start
@@ -216,6 +247,7 @@
 1 problem paths are all different
 1 random add, remove, move, duplicate and update sequences never exceed six elements
 1 ratio, including no budget left
+1 recomputing a stale plan against the new config applies
 1 refresh below 10 seconds or not finite falls back to 60
 1 refresh must be at least 10 seconds
 1 remove drops one element and ignores a bad index
@@ -230,6 +262,7 @@
 1 slider labels
 1 spend with no limit is off the scale
 1 standard and fixed auto colors are accepted
+1 stored data that is not a string is invalid
 1 streamed lines counted once: got 0.017159900000000002, want 0.017159900000000002
 1 summary skips files untouched this month: 0.001004
 1 text that is not a configuration object is one problem at the root: "x"
@@ -246,15 +279,27 @@
 1 the default config is a day and a month usage-text, suffixed d and m
 1 the default config is emitted byte for byte as in the requirements
 1 the default settings have no budgets, the locale week start and a 60 second refresh
+1 the first commit replaces an invalid stored string (a document with a problem)
+1 the first commit replaces an invalid stored string (a newer version)
+1 the first commit replaces an invalid stored string (an array)
+1 the first commit replaces an invalid stored string (an empty string)
+1 the first commit replaces an invalid stored string (garbage)
+1 the import changed all four parts
 1 the last second before the week start belongs to the previous week
+1 the legacy keys keep their values and types after a commit
+1 the legacy refreshSeconds does not leak into the config
 1 the month starts at local midnight on the 1st
+1 the observer sees the complete new config, with every part already changed
 1 the original line is first
+1 the plan for a full import has a config and remembers its base
 1 the random sequences reach both a full and an empty menu bar
 1 the round trip samples cover every element type
 1 the round trip samples cover every type and scope combination
 1 the same bad value in two elements gives two problems at two paths, with equal text
 1 the same reader takes bytes as well as text
 1 the sign follows the printed digits, so a half that prints as 0 has none
+1 the store has its own key and notification name
+1 the stored text is already the new config when the notification arrives
 1 the string 1 is not version 1
 1 the summary carries the inputs and the time it was made for
 1 the traits table in the checks lists every element type
@@ -401,3 +446,4 @@
 1 with a budget every day has a ratio
 1 with no monthly budget no day has a budget or a ratio
 1 with no monthly budget the days and running totals are the same
+1 with nothing stored the status is absent and the config is the default

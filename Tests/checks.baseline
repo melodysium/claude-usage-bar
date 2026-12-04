@@ -5,7 +5,7 @@
 1 1000 cutoff
 1 16x and beyond is red
 1 1e999 is a problem
-1 1x, 2x, 4x, 8x, 16x are evenly spaced: [1.0, 1.25, 1.5, 1.75, 2.0]
+1 1x, 2x, 4x, 8x, 16x are evenly spaced: [#, #, #, #, #]
 1 2x the pace is a quarter of the way to red
 1 4x the pace is halfway to red
 1 Classic needs the monthly budget first
@@ -24,7 +24,7 @@
 1 a daily budget covers only the day, and with none set nothing is covered
 1 a day whose budget is shared out of a pending week is pending too
 1 a document with sixteen independent faults gives sixteen problems at sixteen distinct paths
-1 a duplicate across files counts once in the window: 0.005208
+1 a duplicate across files counts once in the window: #
 1 a file last touched before the window is skipped even if a line claims a later time
 1 a file last touched in the week but before this month is read
 1 a file untouched since before the window is not read: 1
@@ -106,7 +106,7 @@
 1 an unknown newer model must stay unpriced, not match opus-5
 1 an unknown version is rejected without judging the rest by this version's rules
 1 another day in the same month
-1 appended line + 1h cache write: got 0.0311639, want 0.0311639
+1 appended line + 1h cache write: got #, want #
 1 applying a preset keeps budgets, week start and refresh
 1 assigning an inapplicable property does not store it
 1 assigning an invalid budget is ignored
@@ -158,7 +158,7 @@
 1 dropdown lines: one per scope present
 1 duplicate inserts an equal copy after the original
 1 duplicating on a full menu bar is refused and changes nothing
-1 each day's budget uses only what was spent before it: [10.0, 10.0, 10.37037037037037]
+1 each day's budget uses only what was spent before it: [#, #, #]
 1 each preset has the elements the requirements list
 1 element types have kebab-case raw values
 1 elements must be an array
@@ -209,7 +209,7 @@
 1 hex colors are stored in lowercase
 1 hex colors expose their channels
 1 hex colors reject the short form, alpha, a missing hash and non-hex digits
-1 history reads old files and keeps the larger copy of a request seen in two files: 0.016008
+1 history reads old files and keeps the larger copy of a request seen in two files: #
 1 history: missing folder reported
 1 hour keys match Calendar's hour boundaries
 1 hour keys sit on the hour
@@ -250,13 +250,13 @@
 1 labels are kept exactly as given, with their spaces
 1 labels keep leading, trailing and inner spaces and unicode, and default their color
 1 labels keep their spaces and their color choice
-1 largest-output copy wins across files: 0.005004
+1 largest-output copy wins across files: #
 1 last day: all that's left
 1 last day: the whole limit
 1 last month's days in the week keep their own totals
 1 leap February
 1 legacy keys alone do not make a config: it is still first launch
-1 line straddling the chunk boundary is parsed: 0.001004
+1 line straddling the chunk boundary is parsed: #
 1 linear below the budget
 1 lines around New York midnight, across the spring-forward day, land on three New York days: 3
 1 marker off: nothing
@@ -296,7 +296,7 @@
 1 over the limit: limit / days, however much was left
 1 parse(emit(config)) equals the config for every type, scope, color mode, cents setting, marker and label
 1 parsing the exported default gives the default back, with nothing to report
-1 partial last line counted once it is complete: 0.00020399999999999997
+1 partial last line counted once it is complete: #
 1 pending: … for text, an outline for graphics, a neutral dot
 1 percent text: spend as a share of the budget
 1 percentages stop at 9999%
@@ -306,7 +306,7 @@
 1 pie: filled to spend over budget, colored by pace
 1 preset names are distinct
 1 presets use the standard color
-1 price modifiers: got 0.1541204, want 0.1541204
+1 price modifiers: got #, want #
 1 problem paths are all different
 1 random add, remove, move, duplicate and update sequences never exceed six elements
 1 ratio, including no budget left
@@ -318,9 +318,9 @@
 1 reset keeps the budgets and resets everything else
 1 resetting the default config changes nothing
 1 ring and bars fill the same way
-1 rounds up across the cutoff instead of showing $100.00
+1 rounds up across the cutoff instead of showing $#
 1 running totals; empty days are flat
-1 same request in two files counted once, truncated file re-read: 0.017159900000000002
+1 same request in two files counted once, truncated file re-read: #
 1 scopes appear once each, in the order their first element appears
 1 scopes are day, week, month
 1 settings and menuBar must be objects
@@ -331,8 +331,8 @@
 1 spend with no limit is off the scale
 1 standard and fixed auto colors are accepted
 1 stored data that is not a string is invalid
-1 streamed lines counted once: got 0.017159900000000002, want 0.017159900000000002
-1 summary skips files untouched this month: 0.001004
+1 streamed lines counted once: got #, want #
+1 summary skips files untouched this month: #
 1 text that is not a configuration object is one problem at the root: "x"
 1 text that is not a configuration object is one problem at the root: [1]
 1 text that is not a configuration object is one problem at the root: empty
@@ -505,8 +505,8 @@
 1 update goes through normalization and ignores a bad index
 1 usage text: the spend, colored by spend against the day's budget
 1 usage-text needs a budget only for the standard color
-1 version 1.0 and a missing version are read as 1
-1 versions 0 and 1.5 are rejected
+1 version # and a missing version are read as 1
+1 versions 0 and # are rejected
 1 week color compares the spend with the pace, not the whole budget
 1 week from a monthly budget: 7/30 of it, paced by 4 of 7 days
 1 week over its budget: an even slice

@@ -4,7 +4,10 @@ import Foundation
 var failures = 0
 func check(_ condition: Bool, _ message: String) {
     if let path = ProcessInfo.processInfo.environment["CHECK_LOG"], let handle = FileHandle(forWritingAtPath: path) {
-        handle.seekToEndOfFile(); handle.write(Data("\(message)\n".utf8)); try? handle.close()   // for Tests/check-floor.sh
+        // Computed decimals in a message differ in their last digits between runs (the order sums are added in changes),
+        // so the log, which Tests/check-floor.sh compares by text, has them replaced.
+        let stable = message.replacingOccurrences(of: "-?[0-9]+\\.[0-9]+(e-?[0-9]+)?", with: "#", options: .regularExpression)
+        handle.seekToEndOfFile(); handle.write(Data("\(stable)\n".utf8)); try? handle.close()   // for Tests/check-floor.sh
     }
     if !condition { failures += 1; print("FAIL: \(message)") }
 }

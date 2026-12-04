@@ -29,7 +29,7 @@ func testBudget() {
     check(close(Budget.today(limit: 290, today: 5, month: 105, now: feb2020, calendar: cal), 190.0 / Double(29 - cal.component(.day, from: feb2020) + 1)),
           "today's budget leaves out today's own spend")
 
-    let days = Budget.monthDays(daily: [day(feb3): 30, day("2020-02-01T12:00:00Z"): 10], limit: 290, now: nowPoint, calendar: cal)
+    let days = Budget.monthDays(daily: [day(feb3): 30, day(localStamp(2020, 2, 1)): 10], limit: 290, now: nowPoint, calendar: cal)
     check(days.map(\.day) == [1, 2, 3], "month days run from 1 to today")
     check(days.map(\.before) == [0, 10, 10] && days.map(\.after) == [10, 10, 40], "running totals; empty days are flat")
     check(close(days[0].budget, 10) && close(days[1].budget, 280.0 / 28) && close(days[2].budget, 280.0 / 27),
@@ -47,7 +47,7 @@ func testBudget() {
     check(close(Budget.position(ratio: paceRatio(290.0 * 15 / 29 * 4)), 1.5), "4x the pace is halfway to red")
     check(paceRatio(0) == 0, "no spend is blue")
     check(Budget.monthRatio(limit: 0, month: 1, now: feb2020, calendar: cal) == .infinity, "spend with no limit is off the scale")
-    check(close(Budget.monthRatio(limit: 290, month: 290, now: iso.date(from: "2020-02-29T12:00:00Z")!, calendar: cal), 1),
+    check(close(Budget.monthRatio(limit: 290, month: 290, now: iso.date(from: localStamp(2020, 2, 29))!, calendar: cal), 1),
           "the whole limit spent by the end of the month is exactly on pace")
     check(Budget.isTodayNotable(today: 10, month: 100) && !Budget.isTodayNotable(today: 9.9, month: 100),
           "today is notable from a tenth of the month's spend")

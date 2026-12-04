@@ -18,7 +18,6 @@ func line(_ request: String, model: String = "claude-sonnet-5-5", output: Int, i
     {"type":"assistant","requestId":"\(request)","timestamp":"\(time ?? stamp)","message":{"model":"\(model)","usage":{"input_tokens":\(input),"output_tokens":\(output),"cache_read_input_tokens":\(cacheRead),"cache_creation_input_tokens":\(cache5m + cache1h),"cache_creation":{"ephemeral_5m_input_tokens":\(cache5m),"ephemeral_1h_input_tokens":\(cache1h)}\(extra)}}}
     """
 }
-let jan15 = "2020-01-15T12:00:00Z", jan20 = "2020-01-20T12:00:00Z", feb3 = "2020-02-03T12:00:00Z"
 func cost(_ output: Double) -> Double { (2.0 * 2 + output * 10) / 1e6 }
 let cal: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
@@ -29,5 +28,11 @@ let iso = ISO8601DateFormatter()
 func day(_ stamp: String) -> Date { cal.startOfDay(for: iso.date(from: stamp)!) }
 func hour(_ stamp: String) -> Date { cal.dateInterval(of: .hour, for: iso.date(from: stamp)!)!.start }
 func monthStart(_ stamp: String) -> Date { cal.date(from: cal.dateComponents([.year, .month], from: iso.date(from: stamp)!))! }
-let nowPoint = iso.date(from: "2020-02-03T12:30:00Z")!
-let feb2020 = iso.date(from: "2020-02-15T12:00:00Z")!
+/// An ISO timestamp for a wall-clock time in the machine's time zone, so a fixture lands on the same local day
+/// wherever the checks run (test.sh runs them in more than one zone).
+func localStamp(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, minute: Int = 0) -> String {
+    iso.string(from: cal.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!)
+}
+let jan15 = localStamp(2020, 1, 15), jan20 = localStamp(2020, 1, 20), feb3 = localStamp(2020, 2, 3)
+let nowPoint = iso.date(from: localStamp(2020, 2, 3, minute: 30))!
+let feb2020 = iso.date(from: localStamp(2020, 2, 15))!

@@ -121,7 +121,7 @@ func testScanner() throws {
     let fresh = root4.appendingPathComponent("fresh.jsonl"), stale = root4.appendingPathComponent("stale.jsonl")
     try (line("shared", output: 100) + "\n").write(to: fresh, atomically: true, encoding: .utf8)
     try (line("shared", output: 900) + "\n" + line("only_old", output: 700) + "\n").write(to: stale, atomically: true, encoding: .utf8)
-    try FileManager.default.setAttributes([.modificationDate: iso.date(from: "2020-01-15T12:00:00Z")!], ofItemAtPath: stale.path)
+    try FileManager.default.setAttributes([.modificationDate: iso.date(from: jan15)!], ofItemAtPath: stale.path)
     let monthOnly = UsageScanner().summary(logsFolder: root4)
     check(close(monthOnly.today, cost(100)), "summary skips files untouched this month: \(monthOnly.today)")
     let everything = UsageScanner().history(logsFolder: root4)

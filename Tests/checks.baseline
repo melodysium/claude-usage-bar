@@ -28,15 +28,18 @@
 1 a file last touched in the week but before this month is read
 1 a file untouched since before the window is not read: 1
 1 a fixed color needs its value and every color needs its mode
+1 a full pie stops at full
 1 a huge but finite refresh interval is accepted
 1 a menu bar can be empty
 1 a menu bar holds six elements and then cannot add
+1 a missing budget is flagged only for an element that needs one
 1 a missing folder gives an empty summary that still says what it covers
 1 a monthly budget covers every scope
 1 a negative amount puts the sign before the $
 1 a new store over the committed text reads the same config without writing
 1 a null budget group is a problem
 1 a null refresh interval is a problem
+1 a pending reading shows no number, no amount and no fill, for every type
 1 a pending reading still says where its budget would come from
 1 a plan is stale only when the config differs from its base
 1 a plan made before the config changed is stale: nothing is written and nothing is posted
@@ -79,6 +82,7 @@
 1 an element built with defaults has standard color, empty labels and cents below 100
 1 an element stores a zero threshold as never
 1 an element's omitted properties take their defaults
+1 an element's own cents setting decides its amount
 1 an empty document leaves every group unchanged and records what it was computed from
 1 an empty element list is accepted
 1 an empty menu bar is exported as an empty list
@@ -99,6 +103,7 @@
 1 assigning an invalid budget is ignored
 1 assigning an invalid refresh interval is ignored
 1 assigning nil to an applicable property restores its default
+1 budget text: the scope's budget
 1 budgets at both ends of the allowed range are accepted
 1 budgets just outside the allowed range are problems
 1 building a menu bar from seven elements fails and from six succeeds
@@ -138,11 +143,14 @@
 1 days roll up into their month
 1 default is the original $100 behavior
 1 dot needs a budget only for the standard color
+1 dot with a fixed color needs no budget
+1 dot: the curve color, or a neutral dot with no budget
 1 duplicate inserts an equal copy after the original
 1 duplicating on a full menu bar is refused and changes nothing
 1 each day's budget uses only what was spent before it: [10.0, 10.0, 10.37037037037037]
 1 element types have kebab-case raw values
 1 elements must be an array
+1 elements resolve in order, and no elements resolve to nothing
 1 emit(parse(emit(config))) equals emit(config)
 1 emitted JSON uses spaces and has no trailing newline
 1 emitted keys equal the applicable properties for bar-horizontal day
@@ -177,6 +185,7 @@
 1 exactly on pace is orange
 1 exactly the budget is orange
 1 false is not a budget either, although it reads as 0
+1 fixed colors do not depend on the spend
 1 folder found
 1 foreign model
 1 four distinct days with usage: 4
@@ -228,6 +237,7 @@
 1 label text is escaped by JSONSerialization, with slashes and non-ASCII left alone
 1 labels are kept exactly as given, with their spaces
 1 labels keep leading, trailing and inner spaces and unicode, and default their color
+1 labels keep their spaces and their color choice
 1 largest-output copy wins across files: 0.005004
 1 last day: all that's left
 1 last day: the whole limit
@@ -237,6 +247,10 @@
 1 line straddling the chunk boundary is parsed: 0.001004
 1 linear below the budget
 1 lines around New York midnight, across the spring-forward day, land on three New York days: 3
+1 marker off: nothing
+1 marker without a budget: nothing
+1 marker: nothing when today is under a tenth of the spend
+1 marker: today's share of the budget when today is a tenth of the spend
 1 midnight on the first weekday is its own week start
 1 missing folder reported
 1 month days run from 1 to today
@@ -249,6 +263,9 @@
 1 next month is separate
 1 no budget set: no budget and no pace
 1 no budget set: no source either
+1 no budget: budget, percent and remaining text show ?
+1 no budget: graphics are an empty outline
+1 no budget: usage text shows the spend in the menu bar's color
 1 no spend (or nonsense) is blue
 1 no spend is blue
 1 no spend: not notable; all of it today: notable
@@ -257,15 +274,20 @@
 1 null clears a budget, a number sets it and an absent key leaves it
 1 numbers are written as the shortest text that reads back the same
 1 old usage stays out of today and this month
+1 over budget the remainder is negative
 1 over the cutoff rounds to dollars
 1 over the limit every day uses limit / days
 1 over the limit: limit / days, however much was left
 1 parse(emit(config)) equals the config for every type, scope, color mode, cents setting, marker and label
 1 parsing the exported default gives the default back, with nothing to report
 1 partial last line counted once it is complete: 0.00020399999999999997
+1 pending: … for text, an outline for graphics, a neutral dot
+1 percent text: spend as a share of the budget
+1 percentages stop at 9999%
 1 phrases are unique
 1 phrases fit on one line: []
 1 pie and budget-text need a budget whatever the color
+1 pie: filled to spend over budget, colored by pace
 1 price modifiers: got 0.1541204, want 0.1541204
 1 problem paths are all different
 1 random add, remove, move, duplicate and update sequences never exceed six elements
@@ -273,14 +295,17 @@
 1 recomputing a stale plan against the new config applies
 1 refresh below 10 seconds or not finite falls back to 60
 1 refresh must be at least 10 seconds
+1 remaining text: budget minus spend
 1 remove drops one element and ignores a bad index
 1 reset keeps the budgets and resets everything else
 1 resetting the default config changes nothing
+1 ring and bars fill the same way
 1 rounds up across the cutoff instead of showing $100.00
 1 running totals; empty days are flat
 1 same request in two files counted once, truncated file re-read: 0.017159900000000002
 1 scopes are day, week, month
 1 settings and menuBar must be objects
+1 setup: the week is pending
 1 short, alpha, hash-less and wrong-case colors are problems
 1 slider labels
 1 spend for the day, the week from its start, and the month
@@ -453,9 +478,11 @@
 1 unknown model flagged, synthetic ignored: 1
 1 unpriced messages count this month only: 1
 1 update goes through normalization and ignores a bad index
+1 usage text: the spend, colored by spend against the day's budget
 1 usage-text needs a budget only for the standard color
 1 version 1.0 and a missing version are read as 1
 1 versions 0 and 1.5 are rejected
+1 week color compares the spend with the pace, not the whole budget
 1 week from a monthly budget: 7/30 of it, paced by 4 of 7 days
 1 week over its budget: an even slice
 1 week pace: 3 of 7 days is three tenths of 70

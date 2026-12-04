@@ -66,9 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func refresh() {
         if scanInFlight { scanQueued = true; return }
         scanInFlight = true
-        let folder = Settings.logsFolder
+        let inputs = scanInputs()
         queue.async { [scanner, weak self] in
-            let summary = scanner.summary(logsFolder: folder)
+            let summary = scanner.summary(inputs)
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.latest = summary
@@ -116,6 +116,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// What today may cost to stay on track for the monthly cap. Today's color in the menu bar compares against this.
     private func todayBudget(_ s: UsageSummary) -> Double {
         Budget.today(limit: Settings.monthlyLimit, today: s.today, month: s.month, now: s.updated, calendar: currentCalendar())
+    }
+
+    /// The machine's own time zone and first weekday, read once per scan so a change of either rescans.
+    private func scanInputs() -> ScanInputs {
+        ScanInputs(logsFolder: Settings.logsFolder, timeZone: .current,
+                   firstWeekday: Calendar.autoupdatingCurrent.firstWeekday, refreshSeconds: Settings.refreshSeconds)
     }
 
     private func currentCalendar() -> Calendar {

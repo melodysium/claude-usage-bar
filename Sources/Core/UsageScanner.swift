@@ -1,13 +1,35 @@
 import Foundation
 
-/// What the menu bar needs: today and this month.
+/// What the menu bar needs: spend per day from the start of this week or month (whichever is earlier) up to now.
+/// Today, this week and this month are all derived from `days`, so they cannot disagree with each other.
 struct UsageSummary {
-    var today = 0.0
-    var month = 0.0
+    /// Estimated spend per calendar day, keyed by the start of that day in `inputs`' time zone. Holds only days at or
+    /// after `coversFrom`, because older days would be incomplete (files untouched since then are not read). Days with
+    /// no usage are absent.
+    var days: [Date: Double] = [:]
+    /// The first day `days` covers. A period that starts before it cannot be totalled from this summary.
+    var coversFrom: Date
+    /// What this summary was made for. Periods are cut with the same time zone and weekday it was keyed with.
+    var inputs: ScanInputs
     /// Messages this month from models missing in `Pricing.table` (counted as $0).
     var unpricedMessages = 0
     var logsFolderFound = true
     var updated = Date()
+
+    init(inputs: ScanInputs, now: Date) {
+        self.inputs = inputs
+        self.updated = now
+        self.coversFrom = inputs.coversFrom(now: now)
+    }
+
+    private var calendar: Calendar { inputs.calendar }
+
+    var today: Double { days[calendar.startOfDay(for: updated)] ?? 0 }
+
+    var month: Double {
+        let start = Periods.startOfMonth(containing: updated, calendar: calendar)
+        return days.reduce(0) { $1.key >= start ? $0 + $1.value : $0 }
+    }
 }
 
 /// Estimated spend over time, for the history window. Computed on demand and not kept after the window closes.
@@ -71,11 +93,11 @@ final class UsageScanner {
 
     // MARK: Summary (every refresh)
 
-    /// Today's and this month's spend. Only files touched this month are read, and parsed lines are kept
-    /// so a later scan reads just what was appended.
-    func summary(logsFolder: URL, now: Date = Date()) -> UsageSummary {
-        var result = UsageSummary()
-        result.updated = now
+    /// Spend per day since the start of this week or month, whichever is earlier. Only files touched since then are
+    /// read, and parsed lines are kept so a later scan reads just what was appended.
+    func summary(_ inputs: ScanInputs, now: Date = Date()) -> UsageSummary {
+        var result = UsageSummary(inputs: inputs, now: now)
+        let logsFolder = inputs.logsFolder
 
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey]
         guard let files = logFiles(in: logsFolder, keys: keys) else {
@@ -83,16 +105,16 @@ final class UsageScanner {
             return result
         }
 
-        let calendar = gregorianCalendar()
-        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
-        let todayStart = calendar.startOfDay(for: now)
+        let calendar = inputs.calendar
+        let monthStart = Periods.startOfMonth(containing: now, calendar: calendar)
+        let coversFrom = result.coversFrom
 
         var merged: [String: Entry] = [:]
         var seenPaths = Set<String>()
         for case let url as URL in files where url.pathExtension == "jsonl" {
             let values = try? url.resourceValues(forKeys: Set(keys))
-            // A file untouched since before this month can't hold this month's messages.
-            guard let modified = values?.contentModificationDate, modified >= monthStart else { continue }
+            // A file untouched since before the window starts can't hold messages from it.
+            guard let modified = values?.contentModificationDate, modified >= coversFrom else { continue }
             let size = values?.fileSize ?? 0
             seenPaths.insert(url.path)
 
@@ -119,10 +141,12 @@ final class UsageScanner {
         }
         cache = cache.filter { seenPaths.contains($0.key) }
 
-        for entry in merged.values where entry.date >= monthStart {
-            guard let cost = entry.cost else { result.unpricedMessages += 1; continue }
-            result.month += cost
-            if entry.date >= todayStart { result.today += cost }
+        for entry in merged.values where entry.date >= coversFrom {
+            guard let cost = entry.cost else {
+                if entry.date >= monthStart { result.unpricedMessages += 1 }
+                continue
+            }
+            result.days[calendar.startOfDay(for: entry.date), default: 0] += cost
         }
         return result
     }

@@ -6,6 +6,11 @@
 1 2x the pace is a quarter of the way to red
 1 4x the pace is halfway to red
 1 History keeps the original $100 rule
+1 a Monday week starts on March 30
+1 a duplicate across files counts once in the window: 0.005208
+1 a file last touched in the week but before this month is read
+1 a file untouched since before the window is not read: 1
+1 a missing folder gives an empty summary that still says what it covers
 1 a negative amount puts the sign before the $
 1 a week may start in the previous month
 1 a week that spans the March daylight saving change still starts at local midnight on Monday
@@ -13,7 +18,11 @@
 1 an unknown newer model must stay unpriced, not match opus-5
 1 another day in the same month
 1 appended line + 1h cache write: got 0.0311639, want 0.0311639
+1 cached older days do not leak past the new coverage: 2
+1 changing the week start changes the inputs
 1 choices: 0, powers of ten to 1000, infinity
+1 coverage starts at the month start when that is earlier
+1 coverage starts at the week start when that is before the month start
 1 curve colors are full strength
 1 daily: 30 days ending today
 1 daily: starts 29 days before today
@@ -21,6 +30,7 @@
 1 date-suffixed id
 1 date-suffixed id with dashes in the base
 1 day 1: limit / days
+1 days holds only days from coversFrom on, even though the file also has March 28: 3
 1 days roll up into their month
 1 default is the original $100 behavior
 1 each day's budget uses only what was spent before it: [10.0, 10.0, 10.37037037037037]
@@ -45,6 +55,7 @@
 1 largest-output copy wins across files: 0.005004
 1 last day: all that's left
 1 last day: the whole limit
+1 last month's days in the week keep their own totals
 1 leap February
 1 line straddling the chunk boundary is parsed: 0.001004
 1 linear below the budget
@@ -81,10 +92,12 @@
 1 the last second before the week start belongs to the previous week
 1 the month starts at local midnight on the 1st
 1 the original line is first
+1 the summary carries the inputs and the time it was made for
 1 the whole limit spent by the end of the month is exactly on pace
 1 this month: day 1 through today (Feb 3)
 1 this month: only this month's days count
 1 three distinct months: 3
+1 today and month are derived from days: April 1 only
 1 today is notable from a tenth of the month's spend
 1 today is part of the month
 1 today's budget leaves out today's own spend
@@ -92,6 +105,7 @@
 1 two messages on one day are summed
 1 under the cutoff shows cents
 1 unknown model flagged, synthetic ignored: 1
+1 unpriced messages count this month only: 1
 1 week over its budget: an even slice
 1 week pace: 3 of 7 days is three tenths of 70
 1 week starting on weekday 1 holds the date and starts at midnight
@@ -104,3 +118,4 @@
 1 week, day 1: budget / 7
 1 week: $50 left over the 5 days from day 3 to 7 is $10
 1 weeks start on Sunday unless told otherwise
+1 window scan: folder found

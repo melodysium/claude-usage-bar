@@ -4,6 +4,7 @@ import Foundation
 testPricing()
 testPeriods()
 try testScanner()
+try testScanWindow()
 testHistoryPoints()
 testBudget()
 testFormat()

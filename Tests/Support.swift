@@ -32,3 +32,8 @@ func localStamp(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, minute: I
 let jan15 = localStamp(2020, 1, 15), jan20 = localStamp(2020, 1, 20), feb3 = localStamp(2020, 2, 3)
 let nowPoint = iso.date(from: localStamp(2020, 2, 3, minute: 30))!
 let feb2020 = iso.date(from: localStamp(2020, 2, 15))!
+
+/// Scan inputs for a folder, in the machine's time zone, for tests that do not care which weekday weeks start on.
+func inputs(_ folder: URL, firstWeekday: Int = 1) -> ScanInputs {
+    ScanInputs(logsFolder: folder, timeZone: .current, firstWeekday: firstWeekday, refreshSeconds: 60)
+}

@@ -6,11 +6,13 @@ Guidance for anyone (human or agent) changing this repo. The project is a small 
 ## Build and test
 
 ```bash
-./test.sh    # compiles the AppKit-free sources with Tests/main.swift and runs the checks
+./test.sh    # guards Sources/Core, compiles it with Tests/*.swift and runs the checks in three time zones
 ./build.sh   # builds "build/Claude Usage Bar.app" (needs the Xcode command line tools)
 ```
 
-Run `./test.sh` before every commit.
+Run `./test.sh` before every commit. `Sources/Core` imports only Foundation; AppKit and SwiftUI code goes in
+`Sources/App`. `./test.sh --update-baseline` records new checks in `Tests/checks.baseline`; never remove a check from it
+without the maintainer's approval.
 
 ## Commits
 

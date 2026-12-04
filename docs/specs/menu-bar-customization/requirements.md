@@ -4,7 +4,7 @@ Status: settled 2026-12-04. Requirements only; the design is in [design.md](desi
 are under [Rejected](#rejected).
 
 Read this if you are designing or implementing configurable menu bar elements. For how budgets and colors work
-today, see [README.md](../../../README.md#colors) and `Sources/Budget.swift`.
+today, see [README.md](../../../README.md#colors) and `Sources/Core/Budget.swift`.
 
 ## Goals
 

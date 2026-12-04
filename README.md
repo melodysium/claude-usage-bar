@@ -63,7 +63,7 @@ chart grows taller instead.
 
 Claude Code writes every request's token counts to JSONL files under `~/.claude/projects`.
 Every minute (configurable) the app reads the log files touched this month, multiplies the tokens by
-Anthropic's published list prices (`Sources/Pricing.swift`), and adds them up. Lines are searched in place
+Anthropic's published list prices (`Sources/Core/Pricing.swift`), and adds them up. Lines are searched in place
 in small chunks (only the few that carry token counts are parsed), and after the first scan only newly
 appended lines are read, so refreshes stay cheap even while a session is writing. For a 400 MB log
 folder the first scan takes about 1.5 seconds and the app stays around 12 MB of heap.
@@ -108,13 +108,15 @@ Settings are stored with `UserDefaults` (`~/Library/Preferences/com.melodysium.c
 
 ## Updating prices
 
-Edit the table in `Sources/Pricing.swift`, update `Pricing.lastReviewed`, and run `./test.sh` and `./build.sh` again.
+Edit the table in `Sources/Core/Pricing.swift`, update `Pricing.lastReviewed`, and run `./test.sh` and `./build.sh` again.
 
 ## Tests
 
-`./test.sh` compiles the pricing and scanner code with the plain-Swift checks in `Tests/main.swift`
+`./test.sh` compiles `Sources/Core` (everything that does not need AppKit) with the plain-Swift checks in `Tests/`
 (streamed duplicate lines, appended and replaced files, cache-write math, price modifiers, unpriced models,
-daily budgets and the budget color curve).
+daily budgets and the budget color curve) and runs them in the machine's time zone and in two others. It also fails
+if `Sources/Core` imports anything but Foundation, or if a check that used to run no longer does
+(`Tests/checks.baseline`; record new checks with `./test.sh --update-baseline`).
 
 ## License
 

@@ -47,7 +47,8 @@ done < <(grep -rnE 'Calendar\(identifier|NSCalendar|Calendar\.current' Sources |
 # approval; the editor, import and reset code will be named here when it exists.
 # SettingsWindow.swift: the budget fields, week start and refresh interval. ConfigActions.swift: import, paste, presets and
 # reset (the design's confirmed replacements). WelcomePanel.swift: the first-launch choice.
-writers=(Sources/App/SettingsWindow.swift Sources/App/ConfigActions.swift Sources/App/WelcomePanel.swift)
+# ElementEditorModel.swift: the element editor, which writes live.
+writers=(Sources/App/SettingsWindow.swift Sources/App/ConfigActions.swift Sources/App/WelcomePanel.swift Sources/App/ElementEditorModel.swift)
 while IFS= read -r hit; do
     file=${hit%%:*}
     [ "$(basename "$file")" = ConfigStore.swift ] && continue

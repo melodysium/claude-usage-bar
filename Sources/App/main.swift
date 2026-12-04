@@ -9,7 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var historyInFlight = false
     private let store = ConfigStore()
     private lazy var actions = ConfigActions(store: store)
-    private lazy var settingsWindow = SettingsWindowController(store: store, actions: actions)
+    private lazy var settingsWindow: SettingsWindowController = SettingsWindowController(store: store, actions: actions,
+                                                              editMenuBar: { [unowned self] in self.editorWindow.show() })
+    private lazy var editorWindow: ElementEditorWindowController = ElementEditorWindowController(store: store,
+                                                                  openBudget: { [unowned self] in self.settingsWindow.show(focusing: $0) })
     private lazy var welcomePanel = WelcomePanelController(store: store, actions: actions) { [weak self] scope in
         self?.settingsWindow.show(focusing: scope)
     }

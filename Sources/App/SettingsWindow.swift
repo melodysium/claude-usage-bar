@@ -4,6 +4,7 @@ import ServiceManagement
 final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private let store: ConfigStore
     private let actions: ConfigActions
+    private let editMenuBar: () -> Void
     private var window: NSWindow?
     private let budgetScopes: [Scope] = [.month, .week, .day]
     private var budgetFields: [Scope: NSTextField] = [:]
@@ -21,9 +22,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return f
     }()
 
-    init(store: ConfigStore, actions: ConfigActions) {
+    init(store: ConfigStore, actions: ConfigActions, editMenuBar: @escaping () -> Void) {
         self.store = store
         self.actions = actions
+        self.editMenuBar = editMenuBar
         super.init()
         // An import, a reset or a preset changes the config from elsewhere; keep an open window truthful.
         NotificationCenter.default.addObserver(forName: ConfigStore.changed, object: nil, queue: .main) { [weak self] _ in
@@ -87,6 +89,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         }
         presetsButton.target = self
         presetsButton.action = #selector(presetChosen)
+        let editRow = NSStackView(views: [Self.button("Edit menu bar…", #selector(editMenuBarClicked), self)])
         let moveRow = NSStackView(views: [presetsButton, Self.button("Import…", #selector(importConfig), self),
                                           Self.button("Export…", #selector(exportConfig), self)])
         let clipboardRow = NSStackView(views: [Self.button("Copy", #selector(copyConfig), self),
@@ -101,6 +104,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             [NSGridCell.emptyContentView, budgetNote],
             [Self.label("Week starts on"), weekStartPopup],
             [Self.label("Refresh every"), refreshPopup],
+            [Self.label("Menu bar"), editRow],
             [Self.label("Configuration"), moveRow],
             [NSGridCell.emptyContentView, clipboardRow],
             [NSGridCell.emptyContentView, configNote],
@@ -210,6 +214,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     // MARK: Configuration actions
 
+    @objc private func editMenuBarClicked() { editMenuBar() }
     @objc private func importConfig() { actions.importFile(on: window) }
     @objc private func exportConfig() { actions.export(on: window) }
     @objc private func copyConfig() { actions.copy() }

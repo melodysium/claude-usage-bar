@@ -170,14 +170,25 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     // MARK: State
 
-    private func syncControls() {
+    /// Shows what is stored. A budget field being typed in is left alone (an unrelated commit must not wipe the text)
+    /// unless `overwritingEdits` says its text has just been judged.
+    private func syncControls(overwritingEdits: Bool = false) {
         let settings = store.current.settings
         for scope in budgetScopes {
-            budgetFields[scope]?.stringValue = settings.budgets.amount(for: scope)
+            guard let field = budgetFields[scope], overwritingEdits || field.currentEditor() == nil else { continue }
+            field.stringValue = settings.budgets.amount(for: scope)
                 .flatMap { numberFormatter.string(from: NSNumber(value: $0)) } ?? ""
         }
         weekStartPopup.selectItem(at: WeekStart.allCases.firstIndex(of: settings.weekStart) ?? 0)
-        refreshPopup.selectItem(at: Settings.refreshChoices.firstIndex { $0.seconds == settings.refreshSeconds } ?? 1)
+        // An imported interval that is not one of the choices gets its own item, so the popup tells the truth.
+        refreshPopup.removeAllItems()
+        refreshPopup.addItems(withTitles: Settings.refreshChoices.map { $0.label })
+        if let index = Settings.refreshChoices.firstIndex(where: { $0.seconds == settings.refreshSeconds }) {
+            refreshPopup.selectItem(at: index)
+        } else {
+            refreshPopup.addItem(withTitle: Settings.refreshDescription(settings.refreshSeconds))
+            refreshPopup.selectItem(at: Settings.refreshChoices.count)
+        }
         logsLabel.stringValue = Settings.logsFolder.path
         let login = SMAppService.mainApp.status
         loginCheckbox.state = (login == .enabled || login == .requiresApproval) ? .on : .off
@@ -197,7 +208,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         var amount: Double?
         if !cleaned.isEmpty {
             guard let value = numberFormatter.number(from: cleaned)?.doubleValue, Settings.isValidLimit(value) else {
-                syncControls()
+                syncControls(overwritingEdits: true)
                 return
             }
             amount = value
@@ -209,7 +220,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             case .day: config.settings.budgets.daily = amount
             }
         }
-        syncControls()
+        syncControls(overwritingEdits: true)
     }
 
     // MARK: Configuration actions
@@ -222,9 +233,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     @objc private func resetConfig() { actions.reset(on: window) }
 
     @objc private func presetChosen() {
-        let index = presetsButton.indexOfSelectedItem - 1   // item 0 is the button's title
-        guard Preset.all.indices.contains(index) else { return }
-        let preset = Preset.all[index]
+        // Found by name: item 0 of a pull-down is its title, not a preset.
+        guard let preset = Preset.all.first(where: { $0.name == presetsButton.titleOfSelectedItem }) else { return }
         actions.apply(preset, on: window) { [weak self] applied in
             guard applied, let self = self,
                   let scope = preset.fieldToFocus(budgets: self.store.current.settings.budgets),
@@ -240,7 +250,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     @objc private func refreshChanged() {
         let index = refreshPopup.indexOfSelectedItem
-        if index >= 0 { change { $0.settings.refreshSeconds = Settings.refreshChoices[index].seconds } }
+        if Settings.refreshChoices.indices.contains(index) { change { $0.settings.refreshSeconds = Settings.refreshChoices[index].seconds } }
     }
 
     @objc private func chooseLogs() {
@@ -302,7 +312,5 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     func windowWillClose(_ notification: Notification) {
         window?.makeFirstResponder(nil)   // commits a half-typed budget
-        // Closing the first-launch window accepts the defaults, so the app doesn't keep asking.
-        if store.status == .absent { store.commit(store.current) }
     }
 }

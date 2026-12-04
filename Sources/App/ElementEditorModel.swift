@@ -116,6 +116,7 @@ final class ElementEditorModel: ObservableObject {
     }
 
     private func commit(_ config: Config) {
-        if config != store.current { store.commit(config) } else { reload() }   // a no-op edit still re-syncs the views
+        if config != store.current { store.commit(config) }
+        reload()   // a no-op edit re-syncs the views too, and the views never wait for the notification
     }
 }

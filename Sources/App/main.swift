@@ -37,6 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for name in [ConfigStore.changed, Settings.changed] {
             NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged), name: name, object: nil)
         }
+        // A change of the machine's time zone or locale changes what a scan means; don't wait for the next tick.
+        for name in [NSNotification.Name.NSSystemTimeZoneDidChange, NSLocale.currentLocaleDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged), name: name, object: nil)
+        }
         historyWindow.requestReload = { [weak self] in self?.loadHistory() }
         scheduleTimer()
         refresh()

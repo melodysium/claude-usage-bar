@@ -33,7 +33,11 @@ final class ElementEditorWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // An open color panel keeps the window alive and can be left dangling.
         NSColorPanel.shared.close()
-        window?.contentViewController = nil
-        window = nil   // the SwiftUI content is rebuilt on the next open, so nothing stays in memory
+        // After this event, so a text field that is still first responder is not torn down under its own callback.
+        DispatchQueue.main.async { [weak self] in
+            guard self?.window?.isVisible != true else { return }
+            self?.window?.contentViewController = nil
+            self?.window = nil   // the SwiftUI content is rebuilt on the next open, so nothing stays in memory
+        }
     }
 }

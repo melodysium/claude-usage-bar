@@ -1,7 +1,10 @@
+1 #A1B2C3 is stored and exported as #a1b2c3
 1 $200 left over 20 days (day 11 to 30) is $10
+1 -1e999 is out of range at its own path
 1 0 never shows cents
 1 1000 cutoff
 1 16x and beyond is red
+1 1e999 is a problem
 1 1x, 2x, 4x, 8x, 16x are evenly spaced: [1.0, 1.25, 1.5, 1.75, 2.0]
 1 2x the pace is a quarter of the way to red
 1 4x the pace is halfway to red
@@ -9,13 +12,29 @@
 1 a Monday week starts on March 30
 1 a NaN or negative cents threshold becomes the default
 1 a budget can be cleared
+1 a budget of -0 is not a budget
+1 a budget of 0 is not a budget (it is below the minimum)
+1 a color must be an object
+1 a document with sixteen independent faults gives sixteen problems at sixteen distinct paths
 1 a duplicate across files counts once in the window: 0.005208
 1 a file last touched in the week but before this month is read
 1 a file untouched since before the window is not read: 1
+1 a fixed color needs its value and every color needs its mode
+1 a huge but finite refresh interval is accepted
 1 a menu bar can be empty
 1 a menu bar holds six elements and then cannot add
 1 a missing folder gives an empty summary that still says what it covers
 1 a negative amount puts the sign before the $
+1 a null budget group is a problem
+1 a null refresh interval is a problem
+1 a plan with problems still records what it was computed from
+1 a present empty element list clears the menu bar
+1 a present menuBar replaces the list and an absent settings group is unchanged
+1 a present menuBar without elements takes the default elements
+1 a present settings group leaves an absent menuBar unchanged
+1 a seven-element document is one problem
+1 a six-element document is accepted
+1 a value on a standard color is dropped with a warning
 1 a week may start in the previous month
 1 a week that spans the March daylight saving change still starts at local midnight on Monday
 1 adding a seventh element is refused and changes nothing
@@ -24,19 +43,31 @@
 1 an applicable marker defaults to none and an inapplicable one is absent
 1 an element built with defaults has standard color, empty labels and cents below 100
 1 an element stores a zero threshold as never
+1 an element's omitted properties take their defaults
+1 an empty document leaves every group unchanged and records what it was computed from
+1 an empty element list is accepted
+1 an empty menu bar is exported as an empty list
 1 an out-of-range first weekday is clamped
 1 an unknown newer model must stay unpriced, not match opus-5
+1 an unknown version is rejected without judging the rest by this version's rules
 1 another day in the same month
 1 appended line + 1h cache write: got 0.0311639, want 0.0311639
 1 assigning an inapplicable property does not store it
 1 assigning an invalid budget is ignored
 1 assigning an invalid refresh interval is ignored
 1 assigning nil to an applicable property restores its default
+1 budgets at both ends of the allowed range are accepted
+1 budgets just outside the allowed range are problems
 1 building a menu bar from seven elements fails and from six succeeds
 1 building budgets leaves invalid amounts unset
 1 cached older days do not leak past the new coverage: 2
 1 cents 0 is never and infinity is always
 1 cents settings map to the Format.dollars threshold
+1 centsBelow "always" is accepted
+1 centsBelow 0 and -0 are never
+1 centsBelow in the wrong case is a problem
+1 centsBelow rejects negatives, null, numeric strings and out-of-range numbers
+1 centsBelow takes a dollar amount
 1 changing a pie to a dot drops the marker
 1 changing between types that both have cents keeps the value
 1 changing the scope back restores the default marker
@@ -62,9 +93,41 @@
 1 duplicating on a full menu bar is refused and changes nothing
 1 each day's budget uses only what was spent before it: [10.0, 10.0, 10.37037037037037]
 1 element types have kebab-case raw values
+1 elements must be an array
+1 emit(parse(emit(config))) equals emit(config)
+1 emitted JSON uses spaces and has no trailing newline
+1 emitted keys equal the applicable properties for bar-horizontal day
+1 emitted keys equal the applicable properties for bar-horizontal month
+1 emitted keys equal the applicable properties for bar-horizontal week
+1 emitted keys equal the applicable properties for bar-vertical day
+1 emitted keys equal the applicable properties for bar-vertical month
+1 emitted keys equal the applicable properties for bar-vertical week
+1 emitted keys equal the applicable properties for budget-text day
+1 emitted keys equal the applicable properties for budget-text month
+1 emitted keys equal the applicable properties for budget-text week
+1 emitted keys equal the applicable properties for dot day
+1 emitted keys equal the applicable properties for dot month
+1 emitted keys equal the applicable properties for dot week
+1 emitted keys equal the applicable properties for percent-text day
+1 emitted keys equal the applicable properties for percent-text month
+1 emitted keys equal the applicable properties for percent-text week
+1 emitted keys equal the applicable properties for pie day
+1 emitted keys equal the applicable properties for pie month
+1 emitted keys equal the applicable properties for pie week
+1 emitted keys equal the applicable properties for remaining-text day
+1 emitted keys equal the applicable properties for remaining-text month
+1 emitted keys equal the applicable properties for remaining-text week
+1 emitted keys equal the applicable properties for ring day
+1 emitted keys equal the applicable properties for ring month
+1 emitted keys equal the applicable properties for ring week
+1 emitted keys equal the applicable properties for usage-text day
+1 emitted keys equal the applicable properties for usage-text month
+1 emitted keys equal the applicable properties for usage-text week
+1 every unknown key is a warning at its own path, with slashes escaped
 1 exact id
 1 exactly on pace is orange
 1 exactly the budget is orange
+1 false is not a budget either, although it reads as 0
 1 folder found
 1 foreign model
 1 four distinct days with usage: 4
@@ -72,6 +135,7 @@
 1 green and yellow sit a third of the way along
 1 half the pace is halfway along blue to orange
 1 halfway through: half the limit
+1 hex colors are exported in lowercase
 1 hex colors are stored in lowercase
 1 hex colors expose their channels
 1 hex colors reject the short form, alpha, a missing hash and non-hex digits
@@ -82,8 +146,39 @@
 1 hourly: 24 hours ending with the current one
 1 hourly: gaps are $0
 1 hue falls steadily up to the budget
+1 importing every property drops and warns about exactly the inapplicable ones for bar-horizontal day
+1 importing every property drops and warns about exactly the inapplicable ones for bar-horizontal month
+1 importing every property drops and warns about exactly the inapplicable ones for bar-horizontal week
+1 importing every property drops and warns about exactly the inapplicable ones for bar-vertical day
+1 importing every property drops and warns about exactly the inapplicable ones for bar-vertical month
+1 importing every property drops and warns about exactly the inapplicable ones for bar-vertical week
+1 importing every property drops and warns about exactly the inapplicable ones for budget-text day
+1 importing every property drops and warns about exactly the inapplicable ones for budget-text month
+1 importing every property drops and warns about exactly the inapplicable ones for budget-text week
+1 importing every property drops and warns about exactly the inapplicable ones for dot day
+1 importing every property drops and warns about exactly the inapplicable ones for dot month
+1 importing every property drops and warns about exactly the inapplicable ones for dot week
+1 importing every property drops and warns about exactly the inapplicable ones for percent-text day
+1 importing every property drops and warns about exactly the inapplicable ones for percent-text month
+1 importing every property drops and warns about exactly the inapplicable ones for percent-text week
+1 importing every property drops and warns about exactly the inapplicable ones for pie day
+1 importing every property drops and warns about exactly the inapplicable ones for pie month
+1 importing every property drops and warns about exactly the inapplicable ones for pie week
+1 importing every property drops and warns about exactly the inapplicable ones for remaining-text day
+1 importing every property drops and warns about exactly the inapplicable ones for remaining-text month
+1 importing every property drops and warns about exactly the inapplicable ones for remaining-text week
+1 importing every property drops and warns about exactly the inapplicable ones for ring day
+1 importing every property drops and warns about exactly the inapplicable ones for ring month
+1 importing every property drops and warns about exactly the inapplicable ones for ring week
+1 importing every property drops and warns about exactly the inapplicable ones for usage-text day
+1 importing every property drops and warns about exactly the inapplicable ones for usage-text month
+1 importing every property drops and warns about exactly the inapplicable ones for usage-text week
 1 infinity always shows cents
+1 inside a present settings group an omitted refreshSeconds takes its default and an omitted budget group is unchanged
+1 inside a present settings group an omitted weekStart takes its default
+1 label text is escaped by JSONSerialization, with slashes and non-ASCII left alone
 1 labels are kept exactly as given, with their spaces
+1 labels keep leading, trailing and inner spaces and unicode, and default their color
 1 largest-output copy wins across files: 0.005004
 1 last day: all that's left
 1 last day: the whole limit
@@ -105,18 +200,24 @@
 1 no spend: not notable; all of it today: notable
 1 nothing left to share falls back to the even slice
 1 nothing rounds to a minus zero
+1 null clears a budget, a number sets it and an absent key leaves it
+1 numbers are written as the shortest text that reads back the same
 1 old usage stays out of today and this month
 1 over the cutoff rounds to dollars
 1 over the limit every day uses limit / days
 1 over the limit: limit / days, however much was left
+1 parse(emit(config)) equals the config for every type, scope, color mode, cents setting, marker and label
+1 parsing the exported default gives the default back, with nothing to report
 1 partial last line counted once it is complete: 0.00020399999999999997
 1 phrases are unique
 1 phrases fit on one line: []
 1 pie and budget-text need a budget whatever the color
 1 price modifiers: got 0.1541204, want 0.1541204
+1 problem paths are all different
 1 random add, remove, move, duplicate and update sequences never exceed six elements
 1 ratio, including no budget left
 1 refresh below 10 seconds or not finite falls back to 60
+1 refresh must be at least 10 seconds
 1 remove drops one element and ignores a bad index
 1 reset keeps the budgets and resets everything else
 1 resetting the default config changes nothing
@@ -124,21 +225,37 @@
 1 running totals; empty days are flat
 1 same request in two files counted once, truncated file re-read: 0.017159900000000002
 1 scopes are day, week, month
+1 settings and menuBar must be objects
+1 short, alpha, hash-less and wrong-case colors are problems
 1 slider labels
 1 spend with no limit is off the scale
+1 standard and fixed auto colors are accepted
 1 streamed lines counted once: got 0.017159900000000002, want 0.017159900000000002
 1 summary skips files untouched this month: 0.001004
+1 text that is not a configuration object is one problem at the root: "x"
+1 text that is not a configuration object is one problem at the root: [1]
+1 text that is not a configuration object is one problem at the root: empty
+1 text that is not a configuration object is one problem at the root: garbage
+1 text that is not a configuration object is one problem at the root: null
+1 text that is not a configuration object is one problem at the root: true
+1 text that is not a configuration object is one problem at the root: {"version":1
 1 the calendar is Gregorian in the given zone
 1 the config version is 1
 1 the cutoff compares the size of a negative amount
 1 the cutoff itself is whole dollars (the old behavior)
 1 the default config is a day and a month usage-text, suffixed d and m
+1 the default config is emitted byte for byte as in the requirements
 1 the default settings have no budgets, the locale week start and a 60 second refresh
 1 the last second before the week start belongs to the previous week
 1 the month starts at local midnight on the 1st
 1 the original line is first
 1 the random sequences reach both a full and an empty menu bar
+1 the round trip samples cover every element type
+1 the round trip samples cover every type and scope combination
+1 the same bad value in two elements gives two problems at two paths, with equal text
+1 the same reader takes bytes as well as text
 1 the sign follows the printed digits, so a half that prints as 0 has none
+1 the string 1 is not version 1
 1 the summary carries the inputs and the time it was made for
 1 the traits table in the checks lists every element type
 1 the whole limit spent by the end of the month is exactly on pace
@@ -248,13 +365,22 @@
 1 traits: marker for usage-text day
 1 traits: marker for usage-text month
 1 traits: marker for usage-text week
+1 true is not a budget
+1 true is not a cents threshold
+1 true is not a number of seconds
+1 true is not version 1
+1 two identical elements round-trip as two
 1 two messages in one hour are summed
 1 two messages on one day are summed
+1 type and scope are required, and both missing are two problems
 1 under the cutoff shows cents
+1 unknown keys do not stop an import
 1 unknown model flagged, synthetic ignored: 1
 1 unpriced messages count this month only: 1
 1 update goes through normalization and ignores a bad index
 1 usage-text needs a budget only for the standard color
+1 version 1.0 and a missing version are read as 1
+1 versions 0 and 1.5 are rejected
 1 week over its budget: an even slice
 1 week pace: 3 of 7 days is three tenths of 70
 1 week starting on weekday 1 holds the date and starts at midnight
@@ -268,6 +394,8 @@
 1 week starts map to Calendar weekday numbers
 1 week, day 1: budget / 7
 1 week: $50 left over the 5 days from day 3 to 7 is $10
+1 weekStart is a lowercase weekday or locale
+1 weekStart is exported as locale, never resolved to a weekday
 1 weeks start on Sunday unless told otherwise
 1 window scan: folder found
 1 with a budget every day has a ratio

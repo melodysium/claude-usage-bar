@@ -1,8 +1,14 @@
 import AppKit
 
 final class AboutWindowController: NSObject {
+    private let store: ConfigStore
     private var window: NSWindow?
     private var textView = NSTextView()
+
+    init(store: ConfigStore) {
+        self.store = store
+        super.init()
+    }
 
     func show() {
         if window == nil { build() }
@@ -81,10 +87,10 @@ final class AboutWindowController: NSObject {
 
         heading("HOW IT WORKS")
         add("• Claude Code records every request's token counts in log files on this Mac.\n"
-            + "• Every \(Settings.refreshDescription), this app reads those files, multiplies the tokens by "
+            + "• Every \(Settings.refreshDescription(store.current.settings.refreshSeconds)), this app reads those files, multiplies the tokens by "
             + "Anthropic's public list prices, and adds it up.\n"
-            + "• The pie is this month's total ÷ your monthly cap (set in Settings…). "
-            + "The number beside it is today's total.\n"
+            + "• The menu bar shows the totals you choose (today's and this month's by default). "
+            + "Budgets you set in Settings… let it fill and color against them.\n"
             + "• It makes no network requests and never touches credentials or your account. "
             + "It only reads those local log files. (The links below open in your browser.)\n")
 

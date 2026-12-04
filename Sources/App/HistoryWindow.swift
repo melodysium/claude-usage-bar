@@ -6,14 +6,19 @@ final class HistoryModel: ObservableObject {
     /// Nil while loading, and again after the window closes so none of it stays in memory.
     @Published var history: UsageHistory?
     @Published var range: HistoryRange = .daily   // reset to daily whenever the window is opened
-    /// Bumped when settings change, so amounts re-render with or without cents.
-    @Published private var settingsVersion = 0
+    private let store: ConfigStore
+    /// Bumped when the config changes, so the month's budget coloring re-renders.
+    @Published private var configVersion = 0
 
-    init() {
-        NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
-            self?.settingsVersion += 1
+    init(store: ConfigStore) {
+        self.store = store
+        NotificationCenter.default.addObserver(forName: ConfigStore.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.configVersion += 1
         }
     }
+
+    /// The monthly budget, or nil when none is set (the month tab then draws plain bars).
+    var monthlyBudget: Double? { store.current.settings.budgets.monthly }
 
     var calendar: Calendar {
         Periods.calendar(timeZone: .autoupdatingCurrent)
@@ -73,9 +78,9 @@ private struct HistoryView: View {
                 Text("No Claude Code logs found at \(Settings.logsFolder.path)").foregroundColor(.secondary)
                 Spacer()
             } else if model.range == .thisMonth, let history = model.history {
-                MonthToDateView(days: Budget.monthDays(daily: history.daily, limit: Settings.monthlyLimit,
+                MonthToDateView(days: Budget.monthDays(daily: history.daily, limit: model.monthlyBudget,
                                                        now: history.updated, calendar: model.calendar),
-                                limit: Settings.monthlyLimit,
+                                limit: model.monthlyBudget,
                                 length: Budget.daysInMonth(of: history.updated, calendar: model.calendar),
                                 updatedText: updatedText, reload: reload)
             } else {
@@ -317,7 +322,12 @@ private struct MonthToDateView: View {
 
 final class HistoryWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
-    private let model = HistoryModel()
+    private let model: HistoryModel
+
+    init(store: ConfigStore) {
+        model = HistoryModel(store: store)
+        super.init()
+    }
     /// Set by the app: starts a background read of the logs and later calls `update`.
     var requestReload: (() -> Void)?
 

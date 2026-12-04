@@ -7,10 +7,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let queue = DispatchQueue(label: "claude-usage-bar.scan", qos: .utility)
     private let historyQueue = DispatchQueue(label: "claude-usage-bar.history", qos: .utility)
     private var historyInFlight = false
-    private let settingsWindow = SettingsWindowController()
-    private let aboutWindow = AboutWindowController()
-    private let historyWindow = HistoryWindowController()
+    private let store = ConfigStore()
+    private lazy var settingsWindow = SettingsWindowController(store: store)
+    private lazy var aboutWindow = AboutWindowController(store: store)
+    private lazy var historyWindow = HistoryWindowController(store: store)
     private var timer: Timer?
+    private var timerInterval: TimeInterval = 0
     private var latest: UsageSummary?
     private var scanInFlight = false
     private var scanQueued = false
@@ -19,14 +21,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         installMainMenu()
         menu.delegate = self   // the dropdown is rebuilt just before it opens, never while it's showing
         item.menu = menu
-        item.button?.image = StatusImage.make(fraction: 0, text: "…")
+        item.button?.image = StatusImage.make([ResolvedElement(
+            type: .usageText, text: Resolve.pendingText, fill: 0, outlineOnly: false, todayFraction: 0, color: .menuBar,
+            prefix: ResolvedLabel(text: "", usesElementColor: false), suffix: ResolvedLabel(text: "", usesElementColor: false),
+            missingBudget: nil)])
         item.button?.setAccessibilityLabel("Claude usage")
-        NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
-                                               name: Settings.changed, object: nil)
+        // The config and the machine-local settings (the logs folder) both change what a scan reads or what is drawn.
+        for name in [ConfigStore.changed, Settings.changed] {
+            NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged), name: name, object: nil)
+        }
         historyWindow.requestReload = { [weak self] in self?.loadHistory() }
         scheduleTimer()
         refresh()
-        if !Settings.isConfigured { settingsWindow.show() }   // first launch: ask for the cap
+        if store.status == .absent { settingsWindow.show() }   // first launch: ask for the budgets
     }
 
     /// Accessory apps show no menu bar of their own, but this makes Cmd+C/V/A/W work in our windows.
@@ -50,16 +57,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func scheduleTimer() {
         timer?.invalidate()
-        let interval = Settings.refreshSeconds
+        let interval = store.current.settings.refreshSeconds
+        timerInterval = interval
         let t = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in self?.refresh() }
         t.tolerance = interval * 0.1
         timer = t
     }
 
+    /// Editing elements, labels or budgets only redraws; a scan is repeated only when something it depends on changed.
     @objc private func settingsChanged() {
-        scheduleTimer()
-        refresh()
-        render()   // the cap may have changed
+        if store.current.settings.refreshSeconds != timerInterval { scheduleTimer() }
+        if scanInputs() != latest?.inputs { refresh() }
+        render()
     }
 
     /// Scans on a background queue. Requests made while a scan runs are merged into one follow-up scan.
@@ -74,7 +83,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.latest = summary
                 self.scanInFlight = false
                 self.render()
-                if self.scanQueued { self.scanQueued = false; self.refresh() }
+                // Something may have changed while this scan ran (the inputs it used can already be out of date).
+                if self.scanQueued || self.scanInputs() != summary.inputs { self.scanQueued = false; self.refresh() }
             }
         }
     }
@@ -97,60 +107,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Rendering
 
     private func render() {
-        guard let s = latest else { return }
-        let limit = Settings.monthlyLimit
-        let budget = todayBudget(s)
-        // The pie is colored by the month's pace against the monthly limit, the text by today against today's budget.
-        let monthRatio = Budget.monthRatio(limit: limit, month: s.month, now: s.updated, calendar: currentCalendar())
-        let todayFraction = Budget.isTodayNotable(today: s.today, month: s.month) ? s.today / limit : 0
-        item.button?.image = StatusImage.make(fraction: s.month / limit, todayFraction: todayFraction,
-                                              pieColor: Budget.color(ratio: monthRatio),
-                                              textColor: Budget.color(ratio: Budget.ratio(spend: s.today, budget: budget)),
-                                              text: Format.dollars(s.today, centsBelow: Settings.centsBelow))
-        let summary = "\(Format.dollars(s.today, centsBelow: Settings.centsBelow)) today (budget \(Format.dollars(budget, centsBelow: Settings.centsBelow))), "
-            + "\(Format.dollars(s.month, centsBelow: Settings.centsBelow)) of \(Format.dollars(limit, centsBelow: Settings.centsBelow)) this month"
-        item.button?.toolTip = "Claude usage (estimated): " + summary
-        item.button?.setAccessibilityLabel("Claude usage, estimated: " + summary)
+        guard let readings = currentReadings() else { return }
+        let config = store.current
+        let elements = Resolve.resolve(config.menuBar, readings: readings, budgets: config.settings.budgets)
+        item.button?.image = StatusImage.make(elements)
+        let summary = Descriptions.summary(config.menuBar, readings: readings)
+        item.button?.toolTip = "Claude usage (estimated)" + (summary.isEmpty ? "" : ": " + summary)
+        item.button?.setAccessibilityLabel("Claude usage, estimated" + (summary.isEmpty ? "" : ": " + summary))
     }
 
-    /// What today may cost to stay on track for the monthly cap. Today's color in the menu bar compares against this.
-    private func todayBudget(_ s: UsageSummary) -> Double {
-        Budget.today(limit: Settings.monthlyLimit, today: s.today, month: s.month, now: s.updated, calendar: currentCalendar())
+    /// What the latest scan says about each scope, under the current budgets, week start and time zone.
+    private func currentReadings() -> Readings? {
+        guard let s = latest else { return nil }
+        return Readings.make(summary: s, budgets: store.current.settings.budgets,
+                             timeZone: resolvedTimeZone(), firstWeekday: firstWeekday())
     }
 
-    /// The machine's own time zone and first weekday, read once per scan so a change of either rescans.
+    /// A fixed zone resolved now (the autoupdating one never compares unequal), so a change of the machine's zone is a changed input.
+    private func resolvedTimeZone() -> TimeZone {
+        TimeZone(identifier: TimeZone.autoupdatingCurrent.identifier) ?? .current
+    }
+
+    /// The chosen week start, or the machine's own when the setting follows the locale.
+    private func firstWeekday() -> Int {
+        store.current.settings.weekStart.weekday ?? Calendar.autoupdatingCurrent.firstWeekday
+    }
+
+    /// The machine's time zone, the week start and the config's refresh interval, read once per scan so a change of
+    /// any of them rescans.
     private func scanInputs() -> ScanInputs {
-        // A fixed zone resolved now (the autoupdating one never compares unequal), so a change of the machine's zone is a changed input.
-        ScanInputs(logsFolder: Settings.logsFolder,
-                   timeZone: TimeZone(identifier: TimeZone.autoupdatingCurrent.identifier) ?? .current,
-                   firstWeekday: Calendar.autoupdatingCurrent.firstWeekday, refreshSeconds: Settings.refreshSeconds)
-    }
-
-    private func currentCalendar() -> Calendar {
-        Periods.calendar(timeZone: .autoupdatingCurrent)
+        ScanInputs(logsFolder: Settings.logsFolder, timeZone: resolvedTimeZone(), firstWeekday: firstWeekday(),
+                   refreshSeconds: store.current.settings.refreshSeconds)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) { rebuildMenu() }
 
     private func rebuildMenu() {
         menu.removeAllItems()
-        let limit = Settings.monthlyLimit
+        let every = Settings.refreshDescription(store.current.settings.refreshSeconds)
 
         addInfo("Claude usage (estimated)", bold: true)
-        if let s = latest {
+        if let s = latest, let readings = currentReadings() {
             if !s.logsFolderFound {
                 addInfo("No Claude Code logs found at \(Settings.logsFolder.path)")
             }
-            let percent = min((s.month / limit * 100).rounded(), 9999)
-            addInfo("Today: \(Format.dollars(s.today, centsBelow: Settings.centsBelow)) (budget \(Format.dollars(todayBudget(s), centsBelow: Settings.centsBelow)) to stay on track)")
-            addInfo("This month: \(Format.dollars(s.month, centsBelow: Settings.centsBelow)) of \(Format.dollars(limit, centsBelow: Settings.centsBelow)) (\(Int(percent))%)")
+            for line in Descriptions.dropdownLines(store.current.menuBar, readings: readings) { addInfo(line) }
             if s.unpricedMessages > 0 {
                 addInfo("⚠︎ \(s.unpricedMessages) messages used models with no known price (counted as $0)")
             }
             let time = DateFormatter.localizedString(from: s.updated, dateStyle: .none, timeStyle: .short)
-            addInfo("Updated \(time) · auto-refreshes every \(Settings.refreshDescription)", dim: true)
+            addInfo("Updated \(time) · auto-refreshes every \(every)", dim: true)
         } else {
             addInfo("Calculating…")
+        }
+        if store.status == .invalid {
+            addInfo("Saved settings couldn't be read, so defaults are in use until you change something.", dim: true)
         }
         addInfo("Local logs on this Mac only. See About.", dim: true)
 
@@ -162,7 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         addAction("Usage History…", #selector(openHistory), key: "h")
 
         menu.addItem(.separator())
-        addAction("Refresh Now (auto every \(Settings.refreshDescription))", #selector(refresh), key: "r")
+        addAction("Refresh Now (auto every \(every))", #selector(refresh), key: "r")
         addAction("Settings…", #selector(openSettings), key: ",")
         addAction("About Claude Usage Bar", #selector(openAbout))
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))

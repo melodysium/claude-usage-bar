@@ -2,16 +2,13 @@ import AppKit
 import ServiceManagement
 
 final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
+    private let store: ConfigStore
     private var window: NSWindow?
-    private let limitField = NSTextField()
+    private let budgetScopes: [Scope] = [.month, .week, .day]
+    private var budgetFields: [Scope: NSTextField] = [:]
+    private let weekStartPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let refreshPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let logsLabel = NSTextField(labelWithString: "")
-    private let centsSlider = NSSlider(value: Double(Settings.defaultCentsBelowIndex), minValue: 0,
-                                        maxValue: Double(Settings.centsBelowChoices.count - 1), target: nil, action: nil)
-    private let centsValueLabel = NSTextField(labelWithString: "")
-    private let easterEggText = NSTextField(labelWithString: "")
-    private lazy var easterEgg: NSView = makeEasterEgg()
-    private var grid: NSGridView?
     private let loginCheckbox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
     private let numberFormatter: NumberFormatter = {
         let f = NumberFormatter()
@@ -21,6 +18,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         f.isLenient = true
         return f
     }()
+
+    init(store: ConfigStore) {
+        self.store = store
+        super.init()
+        // An import, a reset or a preset changes the config from elsewhere; keep an open window truthful.
+        NotificationCenter.default.addObserver(forName: ConfigStore.changed, object: nil, queue: .main) { [weak self] _ in
+            if self?.window?.isVisible == true { self?.syncControls() }
+        }
+    }
 
     func show() {
         if window == nil { build() }
@@ -32,11 +38,25 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     // MARK: Layout
 
     private func build() {
-        limitField.alignment = .right
-        limitField.delegate = self
-        limitField.target = self
-        limitField.action = #selector(commitLimit)
-        limitField.widthAnchor.constraint(equalToConstant: 90).isActive = true
+        var budgetRows: [[NSView]] = []
+        for scope in budgetScopes {
+            let field = NSTextField()
+            field.alignment = .right
+            field.placeholderString = "not set"
+            field.delegate = self
+            field.widthAnchor.constraint(equalToConstant: 90).isActive = true
+            budgetFields[scope] = field
+            budgetRows.append([Self.label("\(Self.name(of: scope)) budget (USD)"), field])
+        }
+        let budgetNote = Self.note(
+            "Optional. Elements fill and change color against these; leave one empty if you don't need it. "
+            + "A week or day with no budget of its own uses what is left of the next larger one. "
+            + "Find your own plan usage at ",
+            link: ("claude.ai/settings/usage", Settings.claudeUsageURL))
+
+        weekStartPopup.addItems(withTitles: WeekStart.allCases.map { $0 == .locale ? "System default" : $0.rawValue.capitalized })
+        weekStartPopup.target = self
+        weekStartPopup.action = #selector(weekStartChanged)
 
         refreshPopup.addItems(withTitles: Settings.refreshChoices.map { $0.label })
         refreshPopup.target = self
@@ -53,37 +73,16 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         loginCheckbox.action = #selector(loginChanged)
         loginCheckbox.isEnabled = Bundle.main.bundleURL.pathExtension == "app"
 
-        centsSlider.numberOfTickMarks = Settings.centsBelowChoices.count
-        centsSlider.allowsTickMarkValuesOnly = true
-        centsSlider.target = self
-        centsSlider.action = #selector(centsChanged)
-        centsSlider.widthAnchor.constraint(equalToConstant: 130).isActive = true
-        centsValueLabel.alignment = .left
-        centsValueLabel.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-        centsValueLabel.widthAnchor.constraint(equalToConstant: 80).isActive = true
-        let centsRow = NSStackView(views: [centsSlider, centsValueLabel])
-        centsRow.spacing = 8
-        let centsNote = Self.note("Amounts under this show cents ($12.34); larger ones round to whole dollars ($123).\n"
-                                  + "$0 never shows cents, ∞ always does.")
-
-        let limitNote = Self.note(
-            "The pie fills as this month's estimated spend approaches this amount "
-            + "(new installs start at $100). Find your own cap or plan usage at ",
-            link: ("claude.ai/settings/usage", Settings.claudeUsageURL))
         let logsNote = Self.note("Where Claude Code stores its session logs. Reset uses the default location.")
 
-        let grid = NSGridView(views: [
-            [Self.label("Monthly cap (USD)"), limitField],
-            [NSGridCell.emptyContentView, limitNote],
-            [Self.label("Show cents below"), centsRow],
-            [NSGridCell.emptyContentView, centsNote],
-            [NSGridCell.emptyContentView, easterEgg],
+        let grid = NSGridView(views: budgetRows + [
+            [NSGridCell.emptyContentView, budgetNote],
+            [Self.label("Week starts on"), weekStartPopup],
             [Self.label("Refresh every"), refreshPopup],
             [Self.label("Claude Code logs"), logsRow],
             [NSGridCell.emptyContentView, logsNote],
             [NSGridCell.emptyContentView, loginCheckbox],
         ])
-        self.grid = grid
         grid.rowSpacing = 10
         grid.columnSpacing = 12
         grid.column(at: 0).xPlacement = .trailing
@@ -103,11 +102,18 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.contentView = content
-        showEasterEgg(Settings.centsBelow == .infinity)
         content.layoutSubtreeIfNeeded()
         w.setContentSize(content.fittingSize)
         w.center()
         window = w
+    }
+
+    private static func name(of scope: Scope) -> String {
+        switch scope {
+        case .day: return "Daily"
+        case .week: return "Weekly"
+        case .month: return "Monthly"
+        }
     }
 
     private static func label(_ text: String) -> NSTextField { NSTextField(labelWithString: text) }
@@ -132,71 +138,55 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     // MARK: State
 
     private func syncControls() {
-        limitField.stringValue = numberFormatter.string(from: NSNumber(value: Settings.monthlyLimit)) ?? ""
-        centsSlider.integerValue = Settings.centsBelowIndex
-        centsValueLabel.stringValue = Format.centsThreshold(Settings.centsBelow)
-        showEasterEgg(Settings.centsBelow == .infinity)
-        refreshPopup.selectItem(at: Settings.refreshChoices.firstIndex { $0.seconds == Settings.refreshSeconds } ?? 1)
+        let settings = store.current.settings
+        for scope in budgetScopes {
+            budgetFields[scope]?.stringValue = settings.budgets.amount(for: scope)
+                .flatMap { numberFormatter.string(from: NSNumber(value: $0)) } ?? ""
+        }
+        weekStartPopup.selectItem(at: WeekStart.allCases.firstIndex(of: settings.weekStart) ?? 0)
+        refreshPopup.selectItem(at: Settings.refreshChoices.firstIndex { $0.seconds == settings.refreshSeconds } ?? 1)
         logsLabel.stringValue = Settings.logsFolder.path
         let login = SMAppService.mainApp.status
         loginCheckbox.state = (login == .enabled || login == .requiresApproval) ? .on : .off
     }
 
-    @objc private func commitLimit() {
-        let cleaned = limitField.stringValue.replacingOccurrences(of: "$", with: "").trimmingCharacters(in: .whitespaces)
-        if let value = numberFormatter.number(from: cleaned)?.doubleValue,
-           Settings.isValidLimit(value), value != Settings.monthlyLimit {
-            Settings.monthlyLimit = value
-        }
-        syncControls()   // snaps invalid input back to the saved value
+    /// Edits the config and commits it if anything changed. Every edit made here goes through the store.
+    private func change(_ edit: (inout Config) -> Void) {
+        var config = store.current
+        edit(&config)
+        if config != store.current { store.commit(config) }
     }
 
-    @objc private func centsChanged() {
-        Settings.centsBelowIndex = centsSlider.integerValue
+    /// An empty field clears the budget; a number outside the valid range snaps back to the saved value.
+    private func commitBudget(_ scope: Scope) {
+        guard let field = budgetFields[scope] else { return }
+        let cleaned = field.stringValue.replacingOccurrences(of: "$", with: "").trimmingCharacters(in: .whitespaces)
+        var amount: Double?
+        if !cleaned.isEmpty {
+            guard let value = numberFormatter.number(from: cleaned)?.doubleValue, Settings.isValidLimit(value) else {
+                syncControls()
+                return
+            }
+            amount = value
+        }
+        change { config in
+            switch scope {
+            case .month: config.settings.budgets.monthly = amount
+            case .week: config.settings.budgets.weekly = amount
+            case .day: config.settings.budgets.daily = amount
+            }
+        }
         syncControls()
     }
 
-    // MARK: Easter egg
-
-    /// Shown only when "always show cents" (∞) is picked: a tiny, half-see-through confused face and a question.
-    private func makeEasterEgg() -> NSView {
-        easterEggText.font = NSFontManager.shared.convert(NSFont.systemFont(ofSize: 11), toHaveTrait: .italicFontMask)
-        easterEggText.textColor = .secondaryLabelColor
-        easterEggText.lineBreakMode = .byTruncatingTail
-        easterEggText.stringValue = EasterEgg.phrases[0]
-        let row = NSStackView(views: [easterEggText])
-        row.spacing = 6
-        if let image = Bundle.main.image(forResource: "huh") {
-            let face = NSImageView(image: image)
-            face.alphaValue = 0.5
-            face.imageScaling = .scaleProportionallyUpOrDown
-            face.toolTip = "???"
-            face.wantsLayer = true
-            face.layer?.cornerRadius = 6
-            face.layer?.masksToBounds = true
-            face.widthAnchor.constraint(equalToConstant: 24).isActive = true
-            face.heightAnchor.constraint(equalToConstant: 24).isActive = true
-            row.insertArrangedSubview(face, at: 0)
-        }
-        return row
-    }
-
-    private func showEasterEgg(_ visible: Bool) {
-        guard let grid = grid, let row = (0..<grid.numberOfRows).first(where: { grid.cell(atColumnIndex: 1, rowIndex: $0).contentView === easterEgg }),
-              grid.row(at: row).isHidden == visible else { return }
-        grid.row(at: row).isHidden = !visible
-        if visible { easterEggText.stringValue = EasterEgg.next(after: easterEggText.stringValue) }   // a new line each time
-        // Grow or shrink the window to fit, keeping its top edge where it is.
-        guard let window = window, let content = window.contentView else { return }
-        content.layoutSubtreeIfNeeded()
-        let oldTop = window.frame.maxY
-        window.setContentSize(content.fittingSize)
-        window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: oldTop))
+    @objc private func weekStartChanged() {
+        let index = weekStartPopup.indexOfSelectedItem
+        if WeekStart.allCases.indices.contains(index) { change { $0.settings.weekStart = WeekStart.allCases[index] } }
     }
 
     @objc private func refreshChanged() {
         let index = refreshPopup.indexOfSelectedItem
-        if index >= 0 { Settings.refreshSeconds = Settings.refreshChoices[index].seconds }
+        if index >= 0 { change { $0.settings.refreshSeconds = Settings.refreshChoices[index].seconds } }
     }
 
     @objc private func chooseLogs() {
@@ -251,11 +241,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     // MARK: Delegates
 
-    func controlTextDidEndEditing(_ obj: Notification) { commitLimit() }
+    func controlTextDidEndEditing(_ obj: Notification) {
+        guard let field = obj.object as? NSTextField, let scope = budgetScopes.first(where: { budgetFields[$0] === field }) else { return }
+        commitBudget(scope)
+    }
 
     func windowWillClose(_ notification: Notification) {
-        window?.makeFirstResponder(nil)   // commits a half-typed cap
-        // Closing the first-launch window accepts the suggested cap, so the app doesn't keep asking.
-        if !Settings.isConfigured { Settings.monthlyLimit = Settings.monthlyLimit }
+        window?.makeFirstResponder(nil)   // commits a half-typed budget
+        // Closing the first-launch window accepts the defaults, so the app doesn't keep asking.
+        if store.status == .absent { store.commit(store.current) }
     }
 }

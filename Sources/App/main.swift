@@ -8,7 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let historyQueue = DispatchQueue(label: "claude-usage-bar.history", qos: .utility)
     private var historyInFlight = false
     private let store = ConfigStore()
-    private lazy var settingsWindow = SettingsWindowController(store: store)
+    private lazy var actions = ConfigActions(store: store)
+    private lazy var settingsWindow = SettingsWindowController(store: store, actions: actions)
     private lazy var aboutWindow = AboutWindowController(store: store)
     private lazy var historyWindow = HistoryWindowController(store: store)
     private var timer: Timer?

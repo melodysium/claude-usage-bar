@@ -3,12 +3,14 @@ import ServiceManagement
 
 final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private let store: ConfigStore
+    private let actions: ConfigActions
     private var window: NSWindow?
     private let budgetScopes: [Scope] = [.month, .week, .day]
     private var budgetFields: [Scope: NSTextField] = [:]
     private let weekStartPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let refreshPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let logsLabel = NSTextField(labelWithString: "")
+    private let presetsButton = NSPopUpButton(frame: .zero, pullsDown: true)
     private let loginCheckbox = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
     private let numberFormatter: NumberFormatter = {
         let f = NumberFormatter()
@@ -19,8 +21,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return f
     }()
 
-    init(store: ConfigStore) {
+    init(store: ConfigStore, actions: ConfigActions) {
         self.store = store
+        self.actions = actions
         super.init()
         // An import, a reset or a preset changes the config from elsewhere; keep an open window truthful.
         NotificationCenter.default.addObserver(forName: ConfigStore.changed, object: nil, queue: .main) { [weak self] _ in
@@ -28,11 +31,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         }
     }
 
-    func show() {
+    /// Opens the window, optionally with the field for one scope's budget ready to type in.
+    func show(focusing scope: Scope? = nil) {
         if window == nil { build() }
         syncControls()
         bringToFront()
         window?.makeKeyAndOrderFront(nil)
+        if let scope = scope, let field = budgetFields[scope] { window?.makeFirstResponder(field) }
     }
 
     // MARK: Layout
@@ -75,10 +80,30 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
         let logsNote = Self.note("Where Claude Code stores its session logs. Reset uses the default location.")
 
+        presetsButton.addItem(withTitle: "Presets")
+        for preset in Preset.all {
+            presetsButton.addItem(withTitle: preset.name)
+            presetsButton.lastItem?.toolTip = preset.summary
+        }
+        presetsButton.target = self
+        presetsButton.action = #selector(presetChosen)
+        let moveRow = NSStackView(views: [presetsButton, Self.button("Import…", #selector(importConfig), self),
+                                          Self.button("Export…", #selector(exportConfig), self)])
+        let clipboardRow = NSStackView(views: [Self.button("Copy", #selector(copyConfig), self),
+                                               Self.button("Paste", #selector(pasteConfig), self),
+                                               Self.button("Reset…", #selector(resetConfig), self)])
+        moveRow.spacing = 8
+        clipboardRow.spacing = 8
+        let configNote = Self.note("The menu bar elements and the settings above travel together as one JSON file. "
+                                   + "Import, paste, presets and reset replace them and can't be undone.")
+
         let grid = NSGridView(views: budgetRows + [
             [NSGridCell.emptyContentView, budgetNote],
             [Self.label("Week starts on"), weekStartPopup],
             [Self.label("Refresh every"), refreshPopup],
+            [Self.label("Configuration"), moveRow],
+            [NSGridCell.emptyContentView, clipboardRow],
+            [NSGridCell.emptyContentView, configNote],
             [Self.label("Claude Code logs"), logsRow],
             [NSGridCell.emptyContentView, logsNote],
             [NSGridCell.emptyContentView, loginCheckbox],
@@ -114,6 +139,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         case .week: return "Weekly"
         case .month: return "Monthly"
         }
+    }
+
+    private static func button(_ title: String, _ action: Selector, _ target: AnyObject) -> NSButton {
+        NSButton(title: title, target: target, action: action)
     }
 
     private static func label(_ text: String) -> NSTextField { NSTextField(labelWithString: text) }
@@ -177,6 +206,26 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             }
         }
         syncControls()
+    }
+
+    // MARK: Configuration actions
+
+    @objc private func importConfig() { actions.importFile(on: window) }
+    @objc private func exportConfig() { actions.export(on: window) }
+    @objc private func copyConfig() { actions.copy() }
+    @objc private func pasteConfig() { actions.paste(on: window) }
+    @objc private func resetConfig() { actions.reset(on: window) }
+
+    @objc private func presetChosen() {
+        let index = presetsButton.indexOfSelectedItem - 1   // item 0 is the button's title
+        guard Preset.all.indices.contains(index) else { return }
+        let preset = Preset.all[index]
+        actions.apply(preset, on: window) { [weak self] applied in
+            guard applied, let self = self,
+                  let scope = preset.fieldToFocus(budgets: self.store.current.settings.budgets),
+                  let field = self.budgetFields[scope] else { return }
+            self.window?.makeFirstResponder(field)   // the budget this preset needs
+        }
     }
 
     @objc private func weekStartChanged() {

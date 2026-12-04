@@ -3,6 +3,9 @@ import Foundation
 
 var failures = 0
 func check(_ condition: Bool, _ message: String) {
+    if let path = ProcessInfo.processInfo.environment["CHECK_LOG"], let handle = FileHandle(forWritingAtPath: path) {
+        handle.seekToEndOfFile(); handle.write(Data("\(message)\n".utf8)); try? handle.close()   // for Tests/check-floor.sh
+    }
     if !condition { failures += 1; print("FAIL: \(message)") }
 }
 func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 1e-9 }

@@ -2,6 +2,7 @@
 import Foundation
 
 testPricing()
+testPeriods()
 try testScanner()
 testHistoryPoints()
 testBudget()

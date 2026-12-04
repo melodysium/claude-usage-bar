@@ -5,6 +5,9 @@
 1 1x, 2x, 4x, 8x, 16x are evenly spaced: [1.0, 1.25, 1.5, 1.75, 2.0]
 1 2x the pace is a quarter of the way to red
 1 4x the pace is halfway to red
+1 a week may start in the previous month
+1 a week that spans the March daylight saving change still starts at local midnight on Monday
+1 an out-of-range first weekday is clamped
 1 an unknown newer model must stay unpriced, not match opus-5
 1 another day in the same month
 1 appended line + 1h cache write: got 0.0311639, want 0.0311639
@@ -43,6 +46,7 @@
 1 leap February
 1 line straddling the chunk boundary is parsed: 0.001004
 1 linear below the budget
+1 midnight on the first weekday is its own week start
 1 missing folder reported
 1 month days run from 1 to today
 1 monthly: from first month with usage to this month
@@ -68,7 +72,10 @@
 1 spend with no limit is off the scale
 1 streamed lines counted once: got 0.017159900000000002, want 0.017159900000000002
 1 summary skips files untouched this month: 0.001004
+1 the calendar is Gregorian in the given zone
 1 the cutoff itself is whole dollars (the old behavior)
+1 the last second before the week start belongs to the previous week
+1 the month starts at local midnight on the 1st
 1 the original line is first
 1 the whole limit spent by the end of the month is exactly on pace
 1 this month: day 1 through today (Feb 3)
@@ -81,3 +88,11 @@
 1 two messages on one day are summed
 1 under the cutoff shows cents
 1 unknown model flagged, synthetic ignored: 1
+1 week starting on weekday 1 holds the date and starts at midnight
+1 week starting on weekday 2 holds the date and starts at midnight
+1 week starting on weekday 3 holds the date and starts at midnight
+1 week starting on weekday 4 holds the date and starts at midnight
+1 week starting on weekday 5 holds the date and starts at midnight
+1 week starting on weekday 6 holds the date and starts at midnight
+1 week starting on weekday 7 holds the date and starts at midnight
+1 weeks start on Sunday unless told otherwise

@@ -15,6 +15,7 @@ testBudget()
 testFormat()
 testEasterEgg()
 testConfigModel()
+testReadings()
 testConfigCodec()
 testConfigStore()
 

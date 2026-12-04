@@ -37,3 +37,15 @@ let feb2020 = iso.date(from: localStamp(2020, 2, 15))!
 func inputs(_ folder: URL, firstWeekday: Int = 1) -> ScanInputs {
     ScanInputs(logsFolder: folder, timeZone: .current, firstWeekday: firstWeekday, refreshSeconds: 60)
 }
+
+/// A summary with the given spend per day (stamps from `localStamp`), as if scanned at `now` with weeks starting on `firstWeekday`.
+func makeSummary(_ spends: [(String, Double)], now: String, firstWeekday: Int = 1) -> UsageSummary {
+    var summary = UsageSummary(inputs: inputs(URL(fileURLWithPath: "/nonexistent"), firstWeekday: firstWeekday), now: iso.date(from: now)!)
+    for (stamp, amount) in spends { summary.days[day(stamp)] = amount }
+    return summary
+}
+
+/// Readings for a summary, read in the machine's zone with the weekday it was scanned with unless told otherwise.
+func makeReadings(_ summary: UsageSummary, _ budgets: Budgets, firstWeekday: Int? = nil, timeZone: TimeZone = .current) -> Readings {
+    Readings.make(summary: summary, budgets: budgets, timeZone: timeZone, firstWeekday: firstWeekday ?? summary.inputs.firstWeekday)
+}

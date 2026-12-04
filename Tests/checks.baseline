@@ -9,6 +9,7 @@
 1 2x the pace is a quarter of the way to red
 1 4x the pace is halfway to red
 1 History keeps the original $100 rule
+1 a Monday week holding the spring-forward moment starts the Monday before at local midnight
 1 a Monday week starts on March 30
 1 a NaN or negative cents threshold becomes the default
 1 a TZ override reaches both the current and the autoupdating time zone
@@ -20,6 +21,7 @@
 1 a commit writes the config key and nothing else, and removes nothing
 1 a document with sixteen independent faults gives sixteen problems at sixteen distinct paths
 1 a duplicate across files counts once in the window: 0.005208
+1 a file last touched before the window is skipped even if a line claims a later time
 1 a file last touched in the week but before this month is read
 1 a file untouched since before the window is not read: 1
 1 a fixed color needs its value and every color needs its mode
@@ -106,6 +108,7 @@
 1 changing the week start changes the inputs
 1 choices: 0, powers of ten to 1000, infinity
 1 committing the default from first launch stores the default config's JSON
+1 coverage in New York starts at the month start
 1 coverage starts at the month start when that is earlier
 1 coverage starts at the week start when that is before the month start
 1 creating and reading an absent store writes nothing, removes nothing and posts nothing
@@ -218,6 +221,7 @@
 1 legacy keys alone do not make a config: it is still first launch
 1 line straddling the chunk boundary is parsed: 0.001004
 1 linear below the budget
+1 lines around New York midnight, across the spring-forward day, land on three New York days: 3
 1 midnight on the first weekday is its own week start
 1 missing folder reported
 1 month days run from 1 to today
@@ -273,6 +277,7 @@
 1 text that is not a configuration object is one problem at the root: null
 1 text that is not a configuration object is one problem at the root: true
 1 text that is not a configuration object is one problem at the root: {"version":1
+1 the 23-hour day keeps both of its lines and the next day starts at New York midnight
 1 the calendar is Gregorian in the given zone
 1 the config version is 1
 1 the cutoff compares the size of a negative amount
@@ -290,6 +295,7 @@
 1 the legacy keys keep their values and types after a commit
 1 the legacy refreshSeconds does not leak into the config
 1 the month starts at local midnight on the 1st
+1 the month that holds the spring-forward day starts at midnight on the 1st
 1 the observer sees the complete new config, with every part already changed
 1 the original line is first
 1 the plan for a full import has a config and remembers its base
@@ -304,6 +310,8 @@
 1 the string 1 is not version 1
 1 the summary carries the inputs and the time it was made for
 1 the traits table in the checks lists every element type
+1 the week that begins on the fall-back day is 169 hours and still seven days
+1 the week that begins on the spring-forward day is 167 hours and still seven days
 1 the whole limit spent by the end of the month is exactly on pace
 1 this month: day 1 through today (Feb 3)
 1 this month: only this month's days count

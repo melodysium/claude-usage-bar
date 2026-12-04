@@ -68,4 +68,32 @@ func testScanWindow() throws {
     // No folder: still a summary for these inputs, with nothing in it.
     let none = scanner.summary(inputs(dir.appendingPathComponent("nope")), now: now)
     check(!none.logsFolderFound && none.days.isEmpty && none.coversFrom == day(mar29), "a missing folder gives an empty summary that still says what it covers")
+
+    // A file whose last touch is before the window cannot hold lines from inside it (a log line is never newer than its
+    // file), so it is skipped without being read. Restored or copied logs that keep an old mtime would be missed.
+    let dir4 = try folder()
+    defer { try? FileManager.default.removeItem(at: dir4) }
+    try put([line("late", output: 800, at: mar30)], in: dir4, as: "old-mtime.jsonl", modified: date(localStamp(2020, 3, 15)))
+    let skipped = UsageScanner().summary(inputs(dir4, firstWeekday: 1), now: now)
+    check(skipped.days.isEmpty, "a file last touched before the window is skipped even if a line claims a later time")
+
+    // Day keys follow the scan's own time zone, not the machine's, also across a daylight saving change.
+    let newYork = TimeZone(identifier: "America/New_York")!
+    let ny = Periods.calendar(timeZone: newYork)
+    func nyStamp(_ day: Int, _ hour: Int, _ minute: Int = 0) -> String {
+        iso.string(from: DateComponents(calendar: ny, timeZone: newYork, year: 2020, month: 3, day: day, hour: hour, minute: minute).date!)
+    }
+    let dir5 = try folder()
+    defer { try? FileManager.default.removeItem(at: dir5) }
+    try put([line("n7", output: 100, at: nyStamp(7, 12)), line("n8a", output: 200, at: nyStamp(8, 12)), line("n8b", output: 300, at: nyStamp(8, 23, 30)),
+             line("n9a", output: 400, at: nyStamp(9, 0, 30)), line("n9b", output: 500, at: nyStamp(9, 12))], in: dir5, as: "ny.jsonl")
+    let nyInputs = ScanInputs(logsFolder: dir5, timeZone: newYork, firstWeekday: 1, refreshSeconds: 60)
+    let nyNow = DateComponents(calendar: ny, timeZone: newYork, year: 2020, month: 3, day: 10, hour: 12).date!
+    let n = UsageScanner().summary(nyInputs, now: nyNow)
+    func nyDay(_ d: Int) -> Date { ny.startOfDay(for: DateComponents(calendar: ny, timeZone: newYork, year: 2020, month: 3, day: d, hour: 12).date!) }
+    check(n.days.keys.sorted() == [nyDay(7), nyDay(8), nyDay(9)],
+          "lines around New York midnight, across the spring-forward day, land on three New York days: \(n.days.count)")
+    check(close(n.days[nyDay(8)] ?? -1, cost(200) + cost(300)) && close(n.days[nyDay(9)] ?? -1, cost(400) + cost(500)),
+          "the 23-hour day keeps both of its lines and the next day starts at New York midnight")
+    check(n.coversFrom == nyDay(1), "coverage in New York starts at the month start")
 }

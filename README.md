@@ -8,7 +8,7 @@ up to six **elements**, each a text amount, a pie, a ring, a bar or a dot for to
 - a plain `$3d $41m` for today and the month, which is what you get before setting any budget
 
 Elements are colored by whether spend is on pace for a budget you set (see [Colors](#colors)). When today is a tenth or
-more of a week's or month's spend, a thin see-through line in a pie, ring or bar can mark where today's share begins.
+more of a week's or month's spend, a thin line in the outline's color across a pie, ring or bar can mark where today's share begins.
 
 Click it for the exact numbers, a **Usage History** window (hourly bars for the last 24 hours, daily bars for the last 30 days,
 a month-to-date graph with a daily budget, and monthly bars for up to 12 months), links to your official usage pages,

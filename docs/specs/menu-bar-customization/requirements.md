@@ -72,7 +72,7 @@ Let the user choose what the menu bar item shows, instead of the fixed "pie + to
   prefix `"D: "` on the first).
 - **Cents.** Text amounts show cents below the threshold (`$12.34`) and whole dollars at or above it, as
   `Format.dollars` does today. `0` never shows cents; `"always"` always does.
-- **Marker.** A thin see-through line that marks where today's share of the fill begins: from the center to the edge
+- **Marker.** A thin line, in the outline's own color (the menu bar's label color), that marks where today's share of the fill begins: from the center to the edge
   of a `pie` or `ring`, across the width of a `bar-horizontal` or `bar-vertical`. It is shown only when today is at
   least a tenth of the scope's spend (`Budget.isTodayNotable`). It is only drawn when the element itself renders, which
   for all four of these types already needs a budget (the line sits where today's share begins, as a fraction of the
@@ -212,6 +212,7 @@ One format serves export, import and the clipboard. Keys are camelCase, enum val
 | Weekly | week `bar-horizontal` + week `usage-text`, `standard` color | weekly (or monthly) |
 | Left today | day `remaining-text` with suffix `" left"`, `standard` color | daily (or higher) |
 
+- Presets show cents below $10 on their text elements (`centsBelow` 10), so larger amounts read as whole dollars.
 - Presets are also available later from Settings, with the same confirmation as import.
 - **A stored configuration that fails validation** (corrupt, or written by a newer version) is not first launch. The app
   runs on the default configuration without the welcome panel and leaves the stored text untouched until the user's

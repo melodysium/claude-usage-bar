@@ -192,6 +192,7 @@
 1 emitted keys equal the applicable properties for usage-text day
 1 emitted keys equal the applicable properties for usage-text month
 1 emitted keys equal the applicable properties for usage-text week
+1 every text element in a preset shows cents below $10
 1 every unknown key is a warning at its own path, with slashes escaped
 1 exact id
 1 exactly on pace is orange
@@ -290,6 +291,7 @@
 1 null clears a budget, a number sets it and an absent key leaves it
 1 numbers are written as the shortest text that reads back the same
 1 old usage stays out of today and this month
+1 only graphics lack a cents setting in the presets
 1 over budget the remainder is negative
 1 over the cutoff rounds to dollars
 1 over the limit every day uses limit / days

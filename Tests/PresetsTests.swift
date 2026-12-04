@@ -10,6 +10,11 @@ func testPresets() {
           && preset("Weekly").menuBar.elements.map(\.type) == [.barHorizontal, .usageText]
           && preset("Left today").menuBar.elements.first?.labelSuffix.text == " left", "each preset has the elements the requirements list")
     check(Preset.all.allSatisfy { $0.menuBar.elements.allSatisfy { $0.color == .standard } }, "presets use the standard color")
+    // Every text amount in a preset shows cents only below $10 (a graphic has no cents setting at all).
+    let amounts = Preset.all.flatMap { $0.menuBar.elements }.filter { $0.centsBelow != nil }
+    check(amounts.count == 4 && amounts.allSatisfy { $0.centsBelow == .below(10) }, "every text element in a preset shows cents below $10")
+    check(Preset.all.flatMap { $0.menuBar.elements }.filter { $0.centsBelow == nil }.allSatisfy { !$0.type.applies(.centsBelow, scope: $0.scope) },
+          "only graphics lack a cents setting in the presets")
 
     // Applying one replaces the elements and nothing else.
     var config = Config.default

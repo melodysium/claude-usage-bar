@@ -17,6 +17,8 @@ testEasterEgg()
 testConfigModel()
 testReadings()
 testResolve()
+testDescriptions()
+testPresets()
 testConfigCodec()
 testConfigStore()
 

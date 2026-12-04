@@ -8,6 +8,7 @@
 1 1x, 2x, 4x, 8x, 16x are evenly spaced: [1.0, 1.25, 1.5, 1.75, 2.0]
 1 2x the pace is a quarter of the way to red
 1 4x the pace is halfway to red
+1 Classic needs the monthly budget first
 1 History keeps the original $100 rule
 1 a Monday week holding the spring-forward moment starts the Monday before at local midnight
 1 a Monday week starts on March 30
@@ -29,11 +30,14 @@
 1 a file untouched since before the window is not read: 1
 1 a fixed color needs its value and every color needs its mode
 1 a full pie stops at full
+1 a higher scope's budget covers a day
 1 a huge but finite refresh interval is accepted
+1 a lower scope's budget does not cover the month
 1 a menu bar can be empty
 1 a menu bar holds six elements and then cannot add
 1 a missing budget is flagged only for an element that needs one
 1 a missing folder gives an empty summary that still says what it covers
+1 a monthly budget covers a week, a daily one does not
 1 a monthly budget covers every scope
 1 a negative amount puts the sign before the $
 1 a new store over the committed text reads the same config without writing
@@ -41,6 +45,7 @@
 1 a null refresh interval is a problem
 1 a pending reading shows no number, no amount and no fill, for every type
 1 a pending reading still says where its budget would come from
+1 a pending week reads …, not a partial total
 1 a plan is stale only when the config differs from its base
 1 a plan made before the config changed is stale: nothing is written and nothing is posted
 1 a plan with a problem changes nothing: the stored text is identical and no notification is posted
@@ -51,6 +56,7 @@
 1 a present settings group leaves an absent menuBar unchanged
 1 a scan cut in another time zone is pending throughout
 1 a scope uses its own budget first, then the next higher scope's
+1 a scope with no such element uses 100
 1 a second store over an invalid string (a document with a problem) is invalid too
 1 a second store over an invalid string (a newer version) is invalid too
 1 a second store over an invalid string (an array) is invalid too
@@ -68,6 +74,7 @@
 1 a valid stored config, even with an unknown key, is read without being rewritten
 1 a value on a standard color is dropped with a warning
 1 a warnings-only import applies as one commit and leaves absent groups unchanged
+1 a week appears when it has an element, and not otherwise
 1 a week may start in the previous month
 1 a week over its budget gives each day budget / 7
 1 a week starting exactly where coverage starts is known
@@ -80,6 +87,7 @@
 1 amount(for:) reads the scope's own budget
 1 an applicable marker defaults to none and an inapplicable one is absent
 1 an element built with defaults has standard color, empty labels and cents below 100
+1 an element is missing a budget only if it needs one and none resolves
 1 an element stores a zero threshold as never
 1 an element's omitted properties take their defaults
 1 an element's own cents setting decides its amount
@@ -99,6 +107,7 @@
 1 an unknown version is rejected without judging the rest by this version's rules
 1 another day in the same month
 1 appended line + 1h cache write: got 0.0311639, want 0.0311639
+1 applying a preset keeps budgets, week start and refresh
 1 assigning an inapplicable property does not store it
 1 assigning an invalid budget is ignored
 1 assigning an invalid refresh interval is ignored
@@ -145,9 +154,12 @@
 1 dot needs a budget only for the standard color
 1 dot with a fixed color needs no budget
 1 dot: the curve color, or a neutral dot with no budget
+1 dropdown lines without budgets
+1 dropdown lines: one per scope present
 1 duplicate inserts an equal copy after the original
 1 duplicating on a full menu bar is refused and changes nothing
 1 each day's budget uses only what was spent before it: [10.0, 10.0, 10.37037037037037]
+1 each preset has the elements the requirements list
 1 element types have kebab-case raw values
 1 elements must be an array
 1 elements resolve in order, and no elements resolve to nothing
@@ -266,6 +278,10 @@
 1 no budget: budget, percent and remaining text show ?
 1 no budget: graphics are an empty outline
 1 no budget: usage text shows the spend in the menu bar's color
+1 no elements: no scopes
+1 no elements: no usage lines
+1 no elements: nothing to say
+1 no field to focus when the budget it needs is set
 1 no spend (or nonsense) is blue
 1 no spend is blue
 1 no spend: not notable; all of it today: notable
@@ -288,6 +304,8 @@
 1 phrases fit on one line: []
 1 pie and budget-text need a budget whatever the color
 1 pie: filled to spend over budget, colored by pace
+1 preset names are distinct
+1 presets use the standard color
 1 price modifiers: got 0.1541204, want 0.1541204
 1 problem paths are all different
 1 random add, remove, move, duplicate and update sequences never exceed six elements
@@ -303,6 +321,7 @@
 1 rounds up across the cutoff instead of showing $100.00
 1 running totals; empty days are flat
 1 same request in two files counted once, truncated file re-read: 0.017159900000000002
+1 scopes appear once each, in the order their first element appears
 1 scopes are day, week, month
 1 settings and menuBar must be objects
 1 setup: the week is pending
@@ -323,6 +342,7 @@
 1 text that is not a configuration object is one problem at the root: {"version":1
 1 the 23-hour day keeps both of its lines and the next day starts at New York midnight
 1 the calendar is Gregorian in the given zone
+1 the cents rule applies to the budget too
 1 the config version is 1
 1 the cutoff compares the size of a negative amount
 1 the cutoff itself is whole dollars (the old behavior)
@@ -334,6 +354,8 @@
 1 the first commit replaces an invalid stored string (an array)
 1 the first commit replaces an invalid stored string (an empty string)
 1 the first commit replaces an invalid stored string (garbage)
+1 the first text element with a cents setting decides, skipping percent text
+1 the four presets from the requirements, in order
 1 the import changed all four parts
 1 the last second before the week start belongs to the previous week
 1 the legacy keys keep their values and types after a commit
@@ -342,7 +364,9 @@
 1 the month starts at local midnight on the 1st
 1 the month that holds the spring-forward day starts at midnight on the 1st
 1 the observer sees the complete new config, with every part already changed
+1 the original config is untouched
 1 the original line is first
+1 the others need their own scope's field
 1 the plan for a full import has a config and remembers its base
 1 the random sequences reach both a full and an empty menu bar
 1 the round trip samples cover every element type
@@ -355,6 +379,7 @@
 1 the stored text is already the new config when the notification arrives
 1 the string 1 is not version 1
 1 the summary carries the inputs and the time it was made for
+1 the summary: today with its budget, the month against its budget
 1 the traits table in the checks lists every element type
 1 the week that begins on the fall-back day is 169 hours and still seven days
 1 the week that begins on the spring-forward day is 167 hours and still seven days
@@ -506,3 +531,4 @@
 1 with no monthly budget no day has a budget or a ratio
 1 with no monthly budget the days and running totals are the same
 1 with nothing stored the status is absent and the config is the default
+1 without budgets the budget parts are left out

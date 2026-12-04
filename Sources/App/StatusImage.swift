@@ -113,7 +113,7 @@ enum StatusImage {
         outline.stroke()
         guard !e.outlineOnly else { return }
         fillWedge(rect, from: 0, to: min(max(e.fill, 0), 1), color: color)
-        if let start = markerStart(e) { cutRadius(rect, at: start, from: 0) }
+        if let start = markerStart(e) { markRadius(rect, at: start, from: 0, color: plain) }
     }
 
     private static func drawRing(in rect: NSRect, _ e: ResolvedElement, color: NSColor, plain: NSColor) {
@@ -137,7 +137,7 @@ enum StatusImage {
             arc.lineWidth = thickness
             arc.stroke()
         }
-        if let start = markerStart(e) { cutRadius(rect, at: start, from: rect.width / 2 - thickness) }
+        if let start = markerStart(e) { markRadius(rect, at: start, from: rect.width / 2 - thickness, color: plain) }
     }
 
     private static func drawBar(in rect: NSRect, vertical: Bool, _ e: ResolvedElement, color: NSColor, plain: NSColor) {
@@ -155,10 +155,7 @@ enum StatusImage {
             NSRect(x: inner.minX, y: inner.minY, width: inner.width * end, height: inner.height).fill()
         }
         if let start = markerStart(e) {
-            guard let context = NSGraphicsContext.current else { return }
-            context.saveGraphicsState()
-            defer { context.restoreGraphicsState() }
-            context.compositingOperation = .clear
+            plain.set()   // the outline's own color, so the marker reads like part of the outline
             let line = NSBezierPath()
             let at = CGFloat(start)
             if vertical {
@@ -168,7 +165,7 @@ enum StatusImage {
                 line.move(to: NSPoint(x: inner.minX + inner.width * at, y: inner.minY))
                 line.line(to: NSPoint(x: inner.minX + inner.width * at, y: inner.maxY))
             }
-            line.lineWidth = 1.2
+            line.lineWidth = 1
             line.stroke()
         }
     }
@@ -185,19 +182,16 @@ enum StatusImage {
         }
     }
 
-    /// Cuts a thin see-through line along a radius at a fraction (0...1, clockwise from 12 o'clock), starting
-    /// `inner` points from the center. It erases rather than paints, so it reads on both light and dark menu bars.
-    private static func cutRadius(_ rect: NSRect, at fraction: Double, from inner: CGFloat) {
-        guard let context = NSGraphicsContext.current else { return }
-        context.saveGraphicsState()
-        defer { context.restoreGraphicsState() }
-        context.compositingOperation = .clear
+    /// Draws a thin line along a radius at a fraction (0...1, clockwise from 12 o'clock), starting `inner` points
+    /// from the center, in the outline's color.
+    private static func markRadius(_ rect: NSRect, at fraction: Double, from inner: CGFloat, color: NSColor) {
+        color.set()
         let center = NSPoint(x: rect.midX, y: rect.midY)
         let angle = (90 - 360 * fraction) * .pi / 180
         let line = NSBezierPath()
         line.move(to: NSPoint(x: center.x + cos(angle) * inner, y: center.y + sin(angle) * inner))
         line.line(to: NSPoint(x: center.x + cos(angle) * rect.width / 2, y: center.y + sin(angle) * rect.width / 2))
-        line.lineWidth = 1.2
+        line.lineWidth = 1
         line.stroke()
     }
 

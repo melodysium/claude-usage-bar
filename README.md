@@ -134,6 +134,21 @@ reads ambient state such as the clock, if a calendar is built outside `Periods.s
 configuration, or if a check that used to run no longer does
 (`Tests/checks.baseline`; record new checks with `./test.sh --update-baseline`).
 
+## Trying a build without touching your settings
+
+To run a fresh build next to the app you already use, give a copy its own bundle ID. It then has separate preferences
+(and shows its own menu bar item), so your settings are never changed:
+
+```bash
+./build.sh
+rm -rf /tmp/CUB-try.app && cp -R "build/Claude Usage Bar.app" /tmp/CUB-try.app
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.melodysium.claude-usage-bar.try" /tmp/CUB-try.app/Contents/Info.plist
+codesign --force --sign - /tmp/CUB-try.app
+open -n /tmp/CUB-try.app    # first launch shows the welcome panel
+```
+
+Afterwards, quit it and forget its preferences with `defaults delete com.melodysium.claude-usage-bar.try`.
+
 ## License
 
 [MIT](LICENSE)

@@ -32,10 +32,16 @@ func testBudget() {
     let days = Budget.monthDays(daily: [day(feb3): 30, day(localStamp(2020, 2, 1)): 10], limit: 290, now: nowPoint, calendar: cal)
     check(days.map(\.day) == [1, 2, 3], "month days run from 1 to today")
     check(days.map(\.before) == [0, 10, 10] && days.map(\.after) == [10, 10, 40], "running totals; empty days are flat")
-    check(close(days[0].budget, 10) && close(days[1].budget, 280.0 / 28) && close(days[2].budget, 280.0 / 27),
-          "each day's budget uses only what was spent before it: \(days.map(\.budget))")
+    check(close(days[0].budget ?? -1, 10) && close(days[1].budget ?? -1, 280.0 / 28) && close(days[2].budget ?? -1, 280.0 / 27),
+          "each day's budget uses only what was spent before it: \(days.map { $0.budget ?? -1 })")
     let over = Budget.monthDays(daily: [day(feb3): 400], limit: 290, now: nowPoint, calendar: cal)
-    check(over.allSatisfy { close($0.budget, 10) }, "over the limit every day uses limit / days")
+    check(over.allSatisfy { close($0.budget ?? -1, 10) }, "over the limit every day uses limit / days")
+
+    let unbudgeted = Budget.monthDays(daily: [day(feb3): 30, day(localStamp(2020, 2, 1)): 10], limit: nil, now: nowPoint, calendar: cal)
+    check(unbudgeted.map(\.day) == [1, 2, 3] && unbudgeted.map(\.before) == days.map(\.before) && unbudgeted.map(\.after) == days.map(\.after),
+          "with no monthly budget the days and running totals are the same")
+    check(unbudgeted.allSatisfy { $0.budget == nil && $0.ratio == nil }, "with no monthly budget no day has a budget or a ratio")
+    check(days.allSatisfy { $0.ratio != nil }, "with a budget every day has a ratio")
 
     // Month pace: the month's spend against the limit spread evenly over the days so far (today counted whole).
     // The same functions serve a week: a weekly budget shared over the days of a seven-day period.

@@ -110,14 +110,15 @@ enum Budget {
         let day: Int
         let before: Double
         let cost: Double
-        let budget: Double
+        /// Nil when no monthly budget is set: the day then has nothing to be compared with.
+        let budget: Double?
         var after: Double { before + cost }
-        var ratio: Double { Budget.ratio(spend: cost, budget: budget) }
+        var ratio: Double? { budget.map { Budget.ratio(spend: cost, budget: $0) } }
         var id: Int { day }
     }
 
     /// Day 1 up to the day of `now`, with running totals and each day's budget. Days with no usage are included.
-    static func monthDays(daily spend: [Date: Double], limit: Double, now: Date, calendar: Calendar) -> [Day] {
+    static func monthDays(daily spend: [Date: Double], limit: Double?, now: Date, calendar: Calendar) -> [Day] {
         let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
         let today = calendar.component(.day, from: now)
         let length = daysInMonth(of: now, calendar: calendar)
@@ -130,7 +131,7 @@ enum Budget {
         return costs.enumerated().map { index, cost in
             let day = index + 1
             let entry = Day(day: day, before: before, cost: cost,
-                            budget: daily(budget: limit, spentBefore: before, periodTotal: total, dayOfPeriod: day, daysInPeriod: length))
+                            budget: limit.map { daily(budget: $0, spentBefore: before, periodTotal: total, dayOfPeriod: day, daysInPeriod: length) })
             before += cost
             return entry
         }

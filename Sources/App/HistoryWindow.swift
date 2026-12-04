@@ -138,7 +138,8 @@ extension BudgetColor {
 /// a dashed line showing the path that ends exactly at the limit.
 private struct MonthToDateView: View {
     let days: [Budget.Day]
-    let limit: Double
+    /// The monthly budget, or nil when none is set: the chart then shows plain bars with nothing to compare them to.
+    let limit: Double?
     let length: Int
     let updatedText: String
     var reload: () -> Void
@@ -150,12 +151,13 @@ private struct MonthToDateView: View {
 
     private var today: Budget.Day? { days.last }
     private var total: Double { today?.after ?? 0 }
-    private var over: Bool { total > limit }
+    private var over: Bool { limit.map { total > $0 } ?? false }
     private var dark: Bool { scheme == .dark }
     private var budgetColor: Color { Budget.color(ratio: 1).color(dark: dark) }
 
     private func tint(_ day: Budget.Day) -> Color {
-        Budget.color(ratio: day.ratio).color(dark: dark, muted: day.day != today?.day)
+        guard let ratio = day.ratio else { return Color.accentColor.opacity(day.day == today?.day ? 1 : 0.55) }
+        return Budget.color(ratio: ratio).color(dark: dark, muted: day.day != today?.day)
     }
 
     /// Day numbers to label: the first, every fifth and the last, except those close enough to today to collide
@@ -174,7 +176,7 @@ private struct MonthToDateView: View {
                 HStack {
                     Text("This month so far").fontWeight(.semibold)
                     Spacer()
-                    Text("\(Format.dollars(total, centsBelow: Format.historyCents)) of \(Format.dollars(limit, centsBelow: Format.historyCents))").fontWeight(.semibold)
+                    Text(totalText).fontWeight(.semibold)
                 }
                 Text(explanation)
                     .font(.system(size: 11))
@@ -192,18 +194,29 @@ private struct MonthToDateView: View {
         }
     }
 
+    private var totalText: String {
+        let spent = Format.dollars(total, centsBelow: Format.historyCents)
+        guard let limit = limit else { return spent }
+        return "\(spent) of \(Format.dollars(limit, centsBelow: Format.historyCents))"
+    }
+
     private var explanation: String {
-        "Each bar is a day's spend, stacked on the days before. Colors compare a day with its budget: "
+        if limit == nil {
+            return "Each bar is a day's spend, stacked on the days before. Set a monthly budget in Settings to see how each day compares."
+        }
+        return "Each bar is a day's spend, stacked on the days before. Colors compare a day with its budget: "
             + "blue is far under, orange is exactly on budget and red is 16 times over or more. "
             + "A day's budget is what is left of the limit, shared over the days left."
     }
 
     private func chart(_ today: Budget.Day) -> some View {
-        let top = over ? total * 1.05 : limit
+        let top = limit.map { over ? total * 1.05 : $0 } ?? total * 1.1
         return Chart {
             dayBars(today: today)
-            budgetBox(today)
-            budgetTrack(today)
+            if let budget = today.budget {
+                budgetBox(today, budget: budget)
+                budgetTrack(today, budget: budget)
+            }
         }
         // End padding leaves the last day's label room; without it a narrow window cuts it to "…".
         .chartXScale(domain: 0.5...(Double(length) + 0.5), range: .plotDimension(endPadding: 14))
@@ -215,13 +228,13 @@ private struct MonthToDateView: View {
             }
         }
         .chartYAxis {
-            if over {
+            if over || limit == nil {
                 AxisMarks(position: .trailing) { value in
                     AxisGridLine()
                     AxisValueLabel { dollarLabel(value.as(Double.self) ?? 0) }
                 }
             } else {
-                AxisMarks(position: .trailing, values: [limit]) { value in
+                AxisMarks(position: .trailing, values: limit.map { [$0] } ?? []) { value in
                     AxisTick()
                     AxisValueLabel { dollarLabel(value.as(Double.self) ?? 0) }
                 }
@@ -229,10 +242,12 @@ private struct MonthToDateView: View {
         }
         .chartOverlay { proxy in
             GeometryReader { geometry in
-                ZStack(alignment: .topLeading) { budgetNote(today, proxy: proxy, geometry: geometry) }
+                ZStack(alignment: .topLeading) {
+                    if let budget = today.budget { budgetNote(today, budget: budget, proxy: proxy, geometry: geometry) }
+                }
             }
         }
-        .padding(.bottom, 20)   // room for the budget note under the axis labels
+        .padding(.bottom, limit == nil ? 0 : 20)   // room for the budget note under the axis labels
     }
 
     private func dollarLabel(_ v: Double) -> some View {
@@ -241,12 +256,12 @@ private struct MonthToDateView: View {
 
     /// "budget: $X" under today's day number. Centered on the day, except near either end of the month, where it
     /// would run off the chart and instead grows inward from its day.
-    private func budgetNote(_ today: Budget.Day, proxy: ChartProxy, geometry: GeometryProxy) -> some View {
+    private func budgetNote(_ today: Budget.Day, budget: Double, proxy: ChartProxy, geometry: GeometryProxy) -> some View {
         let plot = geometry[proxy.plotAreaFrame]
         let x = plot.minX + (proxy.position(forX: Double(today.day)) ?? 0)
         let side: Alignment = today.day <= 3 ? .leading : (today.day >= length - 2 ? .trailing : .center)
         // A zero-width frame puts the text's start, middle or end exactly on the day, whatever its width.
-        return Text("budget: \(Format.dollars(today.budget, centsBelow: Format.historyCents))")
+        return Text("budget: \(Format.dollars(budget, centsBelow: Format.historyCents))")
             .foregroundColor(budgetColor)
             .fixedSize()
             .frame(width: 0, alignment: side)
@@ -276,9 +291,9 @@ private struct MonthToDateView: View {
 
     /// Today's budget, outlined above the running total so far.
     @ChartContentBuilder
-    private func budgetBox(_ today: Budget.Day) -> some ChartContent {
+    private func budgetBox(_ today: Budget.Day, budget: Double) -> some ChartContent {
         let (x0, x1) = (Double(today.day) - Self.half, Double(today.day) + Self.half)
-        let (y0, y1) = (today.before, today.before + today.budget)
+        let (y0, y1) = (today.before, today.before + budget)
         let corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
         ForEach(corners.indices, id: \.self) { i in
             LineMark(x: .value("Day", corners[i].0), y: .value("Total", corners[i].1), series: .value("Line", "budget"))
@@ -288,9 +303,9 @@ private struct MonthToDateView: View {
 
     /// The path that spends exactly the budget every remaining day and ends at the limit.
     @ChartContentBuilder
-    private func budgetTrack(_ today: Budget.Day) -> some ChartContent {
-        if !over, today.day < length {
-            LineMark(x: xs(today.day, Self.half), y: .value("Total", today.before + today.budget), series: .value("Line", "track"))
+    private func budgetTrack(_ today: Budget.Day, budget: Double) -> some ChartContent {
+        if let limit = limit, !over, today.day < length {
+            LineMark(x: xs(today.day, Self.half), y: .value("Total", today.before + budget), series: .value("Line", "track"))
                 .foregroundStyle(budgetColor)
                 .lineStyle(Self.dash)
             LineMark(x: xs(length, 0.5), y: .value("Total", limit), series: .value("Line", "track"))

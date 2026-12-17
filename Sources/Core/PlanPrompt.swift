@@ -61,12 +61,13 @@ enum PlanPrompt {
         5. For the weekly and daily budgets: if the plan has a weekly limit, estimate that. Otherwise derive them from the \
         monthly figure (about 7/30 of it for a week and 1/30 for a day, adjusted if my usage is lumpy). The app only has \
         day, week and month budgets, so a 5-hour window cannot be saved: explain in a sentence how it relates and move on.
-        6. Use null for any budget you cannot estimate reasonably.
+        6. If you cannot estimate a budget reasonably, keep its current value from the JSON below. Pasting null clears a \
+        budget that is set, so use null only if I ask you to clear one.
 
         Finish with exactly one JSON code block in the shape below, and tell me to copy it, open Claude Usage Bar's \
-        Settings and click Paste (the app checks it and asks me to confirm before saving). Change only the three budget \
-        values, to plain numbers in US dollars (0.01 to 1000000000) or null, and keep everything else exactly as it is. \
-        The values shown are my current settings.
+        Settings and click Paste (the app checks that it is valid and asks me to confirm before replacing my settings). \
+        Change only the budget values you decided on, to plain numbers in US dollars (0.01 to 1000000000), keep every \
+        other value exactly as it is and add no other keys. The values shown are my current settings (null means not set).
 
         ```json
         \(template)

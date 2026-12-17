@@ -56,15 +56,20 @@ enum PlanPrompt {
         3. Use my history below to judge how my usage relates to those limits, for example whether my busiest weeks \
         plausibly reached a weekly limit and how much headroom my typical days leave. Say which numbers you relied on.
         4. If my account has a clear monthly dollar limit (a work account with a spend cap, an API budget), use it as the \
-        monthly budget and do not ask me to confirm. Otherwise tell me your estimate and your reasoning in a few lines, \
-        and wait for me to confirm or adjust it before you give the final answer.
+        monthly budget and do not ask me to confirm. Otherwise, once you know my plan and have researched its limits, do \
+        not wait for my confirmation: in the same reply, give your estimate with a few lines of reasoning and the \
+        complete JSON described below. Say that the numbers are best-effort estimates, name the one or two that are the \
+        softest, and tell me I can paste the JSON as it is, edit a value in the app afterwards, or ask you to adjust it. \
+        Wait for my answer before giving numbers only when something blocks a reasonable estimate, mainly when my plan is \
+        unknown or ambiguous.
         5. For the weekly and daily budgets: if the plan has a weekly limit, estimate that. Otherwise derive them from the \
         monthly figure (about 7/30 of it for a week and 1/30 for a day, adjusted if my usage is lumpy). The app only has \
         day, week and month budgets, so a 5-hour window cannot be saved: explain in a sentence how it relates and move on.
         6. If you cannot estimate a budget reasonably, keep its current value from the JSON below. Pasting null clears a \
         budget that is set, so use null only if I ask you to clear one.
 
-        Finish with exactly one JSON code block in the shape below, and tell me to copy it, open Claude Usage Bar's \
+        Give exactly one JSON code block in the shape below (in the same reply as your estimate, see step 4), and tell me \
+        to copy it, open Claude Usage Bar's \
         Settings and click Paste (the app checks that it is valid and asks me to confirm before replacing my settings). \
         Change only the budget values you decided on, to plain numbers in US dollars (0.01 to 1000000000), keep every \
         other value exactly as it is and add no other keys. The values shown are my current settings (null means not set).

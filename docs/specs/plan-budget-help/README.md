@@ -11,8 +11,10 @@ the user's plan from their own usage history, and the answer is saved through th
    is filled in, not sent: the user reads it and presses Enter.
 3. The prompt asks Claude to learn the user's plan, to look up its current official limits on the web, and to estimate
    monthly, weekly and daily budgets in the dollars this app shows. Where the account has a clear monthly dollar limit
-   (a work account with a spend cap), Claude uses it without asking. Otherwise it explains its estimate and waits for
-   the user to confirm before answering.
+   (a work account with a spend cap), Claude uses it without asking. Otherwise, once it knows the plan, it gives its
+   estimate, a few lines of reasoning, the softest numbers and the complete JSON in the same reply, and the user can
+   paste it, edit a value in the app or ask for changes. It waits for an answer first only when the plan is unknown or
+   ambiguous. The extra turn is not needed because Paste validates the answer and asks before saving.
 4. The answer is one JSON block with the budgets, plus the current week start and refresh interval. The prompt tells
    Claude to change only the budgets and to keep a budget's current value when it cannot estimate one (null would clear
    it). The user copies the block and uses Settings → Paste, which validates it and asks before replacing the settings.
@@ -47,5 +49,5 @@ the user's plan from their own usage history, and the answer is saved through th
   the web, so it relies on the user pasting.
 - Whether Claude's answer stays within the budgets. Paste's confirmation shows no diff, so a changed menu bar or
   setting would be accepted if the user does not notice it. Showing the changed values in that dialog would close this.
-- How well Claude follows the prompt (asks for the plan, searches, confirms only when it should). The prompt is tested
+- How well Claude follows the prompt (asks for the plan only when it is unclear, searches, gives the JSON at once). The prompt is tested
   for its data and its answer format, not for Claude's behavior.

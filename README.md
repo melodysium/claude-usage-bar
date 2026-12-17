@@ -122,7 +122,8 @@ reads your usage history and opens a new chat in the Claude desktop app with a p
 until you read it and press Enter. The prompt holds your monthly totals and your last 30 days of estimated spend, so it
 shows Claude only what you see in the History window, and only once you send it. It asks Claude to find out which plan
 you're on, look up that plan's current official limits and estimate budgets in the same dollars this app shows. Plans
-don't publish limits in dollars, so those are estimates; an account with a clear monthly dollar limit gets that limit.
+don't publish limits in dollars, so those are estimates; an account with a clear monthly dollar limit gets that limit. Claude gives its estimate and the JSON in the same reply, names
+the numbers it is least sure of and waits for you only if it can't tell which plan you have.
 
 Claude ends with a JSON block. Copy it and click **Paste** in Settings: the app checks that it is valid and asks
 before replacing your settings. The prompt tells Claude to change only the budgets, but the app does not enforce that,

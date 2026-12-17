@@ -14,7 +14,8 @@ the user's plan from their own usage history, and the answer is saved through th
    (a work account with a spend cap), Claude uses it without asking. Otherwise, once it knows the plan, it gives its
    estimate, a few lines of reasoning, the softest numbers and the complete JSON in the same reply, and the user can
    paste it, edit a value in the app or ask for changes. It waits for an answer first only when the plan is unknown or
-   ambiguous. The extra turn is not needed because Paste validates the answer and asks before saving.
+   ambiguous. The extra turn is dropped because the user reads the estimate and the softest numbers before pasting;
+   Paste then validates the format and asks before saving (it shows no diff, see Unverified).
 4. The answer is one JSON block with the budgets, plus the current week start and refresh interval. The prompt tells
    Claude to change only the budgets and to keep a budget's current value when it cannot estimate one (null would clear
    it). The user copies the block and uses Settings → Paste, which validates it and asks before replacing the settings.
@@ -31,7 +32,7 @@ the user's plan from their own usage history, and the answer is saved through th
   opens the link with `NSWorkspace` and handles the fallback.
 - **Link:** `claude://claude.ai/new?q=<percent-encoded prompt>`, documented in Anthropic's "Open Claude desktop with a
   link" article. The desktop app cuts `q` at about 14,000 characters; `PlanPrompt.maxCharacters` is 12,000, and the
-  prompt is bounded by 12 months and 30 days of history (the worst case measured is about 4,100 characters of prompt and 5,900 of link).
+  prompt is bounded by 12 months and 30 days of history (the worst case measured is about 4,600 characters of prompt and 6,500 of link).
 - **Why Paste and not a URL scheme for the answer:** Paste already validates (`ConfigCodec`), lists problems with their
   paths and asks before saving. A `claudeusagebar://` scheme would add an Info.plist entry and a second path that writes
   budgets, and a plain chat can't open a link by itself anyway.

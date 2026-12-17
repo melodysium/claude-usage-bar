@@ -85,6 +85,7 @@
 1 adding a seventh element is refused and changes nothing
 1 all 27 type and scope combinations hold exactly the applicable properties, with their values kept
 1 amount(for:) reads the scope's own budget
+1 an answer that changes only the budget numbers is applied that way, keeping week start and refresh
 1 an applicable marker defaults to none and an inapplicable one is absent
 1 an element built with defaults has standard color, empty labels and cents below 100
 1 an element is missing a budget only if it needs one and none resolves
@@ -150,6 +151,7 @@
 1 day: its own budget, as is
 1 days holds only days from coversFrom on, even though the file also has March 28: 3
 1 days roll up into their month
+1 days without usage are left out, and the prompt says so
 1 default is the original $100 behavior
 1 dot needs a budget only for the standard color
 1 dot with a fixed color needs no budget
@@ -283,6 +285,7 @@
 1 no elements: no usage lines
 1 no elements: nothing to say
 1 no field to focus when the budget it needs is set
+1 no more than 12 months and 30 days are listed
 1 no spend (or nonsense) is blue
 1 no spend is blue
 1 no spend: not notable; all of it today: notable
@@ -317,6 +320,7 @@
 1 refresh must be at least 10 seconds
 1 remaining text: budget minus spend
 1 remove drops one element and ignores a bad index
+1 reserved characters and non-ASCII text survive the round trip
 1 reset keeps the budgets and resets everything else
 1 resetting the default config changes nothing
 1 ring and bars fill the same way
@@ -343,6 +347,7 @@
 1 text that is not a configuration object is one problem at the root: true
 1 text that is not a configuration object is one problem at the root: {"version":1
 1 the 23-hour day keeps both of its lines and the next day starts at New York midnight
+1 the JSON template is accepted by the importer, without warnings
 1 the calendar is Gregorian in the given zone
 1 the cents rule applies to the budget too
 1 the config version is 1
@@ -351,6 +356,7 @@
 1 the default config is a day and a month usage-text, suffixed d and m
 1 the default config is emitted byte for byte as in the requirements
 1 the default settings have no budgets, the locale week start and a 60 second refresh
+1 the encoded prompt has no characters a link would misread
 1 the first commit replaces an invalid stored string (a document with a problem)
 1 the first commit replaces an invalid stored string (a newer version)
 1 the first commit replaces an invalid stored string (an array)
@@ -362,6 +368,9 @@
 1 the last second before the week start belongs to the previous week
 1 the legacy keys keep their values and types after a commit
 1 the legacy refreshSeconds does not leak into the config
+1 the link opens a new chat in the desktop app
+1 the link's q parameter decodes to exactly the prompt
+1 the longest prompt (12 months, 30 busy days, huge amounts) fits the link limit
 1 the month and the day are still known
 1 the month starts at local midnight on the 1st
 1 the month that holds the spring-forward day starts at midnight on the 1st
@@ -370,6 +379,12 @@
 1 the original line is first
 1 the others need their own scope's field
 1 the plan for a full import has a config and remembers its base
+1 the prompt carries the meaning of the numbers, the 5-hour window and when to skip confirming
+1 the prompt ends with one JSON block for the answer
+1 the prompt lists each month's total and marks the one in progress
+1 the prompt lists the days with usage
+1 the prompt says what day it is, in the calendar's zone
+1 the prompt states the current budgets
 1 the random sequences reach both a full and an empty menu bar
 1 the round trip samples cover every element type
 1 the round trip samples cover every type and scope combination
@@ -382,6 +397,8 @@
 1 the string 1 is not version 1
 1 the summary carries the inputs and the time it was made for
 1 the summary: today with its budget, the month against its budget
+1 the template holds the current budgets, week start and refresh interval
+1 the template leaves the menu bar elements alone
 1 the traits table in the checks lists every element type
 1 the week that begins on the fall-back day is 169 hours and still seven days
 1 the week that begins on the spring-forward day is 167 hours and still seven days
@@ -504,6 +521,7 @@
 1 unknown keys do not stop an import
 1 unknown model flagged, synthetic ignored: 1
 1 unpriced messages count this month only: 1
+1 unset budgets read as not set
 1 update goes through normalization and ignores a bad index
 1 usage text: the spend, colored by spend against the day's budget
 1 usage-text needs a budget only for the standard color
@@ -530,6 +548,7 @@
 1 weeks start on Sunday unless told otherwise
 1 window scan: folder found
 1 with a budget every day has a ratio
+3 with no history the prompt says so and still has the answer format
 1 with no monthly budget no day has a budget or a ratio
 1 with no monthly budget the days and running totals are the same
 1 with nothing stored the status is absent and the config is the default

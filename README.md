@@ -58,17 +58,21 @@ signature and isn't notarized**, so macOS Gatekeeper refuses to open it the firs
 yourself, but you are choosing to run software macOS couldn't vouch for. Read the source first if that matters to you,
 or build it yourself instead.
 
-1. Download the zip (and, to check it, the `.sha256` file next to it). In the folder you downloaded to, run
-   `shasum -a 256 -c Claude-Usage-Bar-*.sha256`; it should print `OK`.
-2. Unzip it and drag `Claude Usage Bar.app` into `~/Applications`.
-3. Open it. macOS says it can't verify the app; dismiss that message (choose **Done**, not Move to Trash).
-4. Allow it:
-   - **macOS 15 and later:** open **System Settings → Privacy & Security**, scroll to **Security**, and click
-     **Open Anyway** next to "Claude Usage Bar was blocked", then confirm with your password or Touch ID.
-     The button only appears for a while after the blocked attempt, so redo step 3 if it's gone.
+1. Download the zip from the release page. Optionally also download its `.sha256` file into the same folder and, using
+   the exact file names you downloaded, run `shasum -a 256 -c Claude-Usage-Bar-<version>-macos-universal.zip.sha256`;
+   it should print `OK`. This only catches a corrupted or incomplete download: the checksum comes from the same page as
+   the zip, so it can't prove who made it. Safari unzips downloads and moves the zip to the Trash by default, so keep
+   the zip (or turn off "Open safe files after downloading" in Safari's settings) if you want to check it.
+2. Unzip it and move `Claude Usage Bar.app` to `~/Applications` (create the folder if you don't have one), or anywhere
+   you like.
+3. Allow it:
+   - **macOS 15 and later:** open the app. macOS says it can't verify it; dismiss that message (choose **Done**, not
+     Move to Trash). Then open **System Settings → Privacy & Security**, scroll to **Security**, and click
+     **Open Anyway** next to "Claude Usage Bar was blocked", then confirm with your password or Touch ID. The button
+     only appears for a while after the blocked attempt, so open the app again if it's gone.
    - **macOS 13 and 14:** Control-click (right-click) the app, choose **Open**, then **Open** again.
-   - **Or from Terminal, on any version:** `xattr -dr com.apple.quarantine ~/Applications/"Claude Usage Bar.app"`
-     removes the "downloaded from the internet" flag, then open the app normally.
+   - **Or from Terminal, on any version:** `xattr -dr com.apple.quarantine "<path to Claude Usage Bar.app>"` removes the
+     "downloaded from the internet" flag (messages about a missing attribute are harmless), then open the app normally.
 
 You only do this once per download.
 

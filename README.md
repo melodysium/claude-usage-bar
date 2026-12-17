@@ -127,7 +127,7 @@ don't publish limits in dollars, so those are estimates; an account with a clear
 Claude ends with a JSON block. Copy it and click **Paste** in Settings: the app checks that it is valid and asks
 before replacing your settings. The prompt tells Claude to change only the budgets, but the app does not enforce that,
 so read the block before you paste it. A 5-hour usage window can't be saved, because budgets are per day, week and
-month. Without the Claude desktop app, the button offers to copy the prompt and open claude.ai for you to paste it into.
+month. Without the Claude desktop app (or if it won't open the link), the button offers to copy the prompt and open claude.ai for you to paste it into.
 
 ## How it works
 

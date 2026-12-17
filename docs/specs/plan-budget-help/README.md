@@ -17,7 +17,7 @@ the user's plan from their own usage history, and the answer is saved through th
    Claude to change only the budgets and to keep a budget's current value when it cannot estimate one (null would clear
    it). The user copies the block and uses Settings → Paste, which validates it and asks before replacing the settings.
    The app does not check that only budgets changed.
-5. Without the Claude desktop app, the user is asked whether to copy the prompt and open claude.ai instead. Nothing is
+5. Without the Claude desktop app (or if it won't open the link), the user is asked whether to copy the prompt and open claude.ai instead. Nothing is
    copied or opened without that yes.
 6. The subscription price is not used as the budget (the user's subscription may be discounted). A 5-hour usage window
    cannot be saved, since budgets exist only per day, week and month; the prompt says to explain it and carry on.
@@ -29,7 +29,7 @@ the user's plan from their own usage history, and the answer is saved through th
   opens the link with `NSWorkspace` and handles the fallback.
 - **Link:** `claude://claude.ai/new?q=<percent-encoded prompt>`, documented in Anthropic's "Open Claude desktop with a
   link" article. The desktop app cuts `q` at about 14,000 characters; `PlanPrompt.maxCharacters` is 12,000, and the
-  prompt is bounded by 12 months and 30 days of history (the worst case measured is about 3,900 characters of prompt and 5,600 of link).
+  prompt is bounded by 12 months and 30 days of history (the worst case measured is about 4,100 characters of prompt and 5,900 of link).
 - **Why Paste and not a URL scheme for the answer:** Paste already validates (`ConfigCodec`), lists problems with their
   paths and asks before saving. A `claudeusagebar://` scheme would add an Info.plist entry and a second path that writes
   budgets, and a plain chat can't open a link by itself anyway.

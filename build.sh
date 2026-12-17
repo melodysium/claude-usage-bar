@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Builds "build/Claude Usage Bar.app" for this Mac. Needs the Xcode command line tools.
+# Builds "build/Claude Usage Bar.app". Needs the Xcode command line tools.
 #
 #   ./build.sh              build for this Mac's architecture
 #   ./build.sh --universal  build one app that runs on Apple Silicon and Intel
 #   ./build.sh --zip        also write build/Claude-Usage-Bar-<version>-macos-<arch>.zip and its .sha256
 #                           (combine with --universal for a release; the zip is what gets attached to a release)
+#
+# Every run starts by deleting build/, including an earlier zip: copy a release zip out before building again.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -53,7 +55,7 @@ echo "Built ($LABEL): $APP"
 if [[ $ZIP == 1 ]]; then
     VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
     ZIPFILE="Claude-Usage-Bar-$VERSION-macos-$LABEL.zip"
-    # ditto keeps the code signature and extended attributes intact, which a plain zip can break.
+    # ditto is the macOS archiver that keeps a bundle intact (signature, symlinks, extended attributes).
     ditto -c -k --keepParent "$APP" "build/$ZIPFILE"
     (cd build && shasum -a 256 "$ZIPFILE" > "$ZIPFILE.sha256")
     echo "Packaged: build/$ZIPFILE (checksum in build/$ZIPFILE.sha256)"

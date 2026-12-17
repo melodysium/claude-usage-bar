@@ -1,3 +1,14 @@
+README: 🤖 AI-generated  
+Underlying work: 🤖 AI, minimal human oversight  
+usage: Sonnet 5.5 · Claude Code · ~137.7M tokens (133.0M cache reads, 3.5M new input, 1.2M output) across 9 sessions + 16 subagents · ~$36.64 est.
+
+---
+
+> **Disclaimer: this project is fully vibe coded.** Claude (via Claude Code) wrote all of the code, tests and docs here.
+> The maintainer who directed it has no experience with Swift or macOS app development, and has not reviewed the code
+> themself. It builds and passes its own checks (`./test.sh`), and the maintainer uses it, but no human who knows Swift
+> has read it. Read the source before you rely on it. Bug reports and pull requests are welcome.
+
 # Claude Usage Bar
 
 A tiny macOS menu bar gauge for your [Claude Code](https://claude.com/claude-code) spend. You choose what it shows:

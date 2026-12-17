@@ -95,6 +95,19 @@ of its own scope if there is one, otherwise the next larger scope's:
 Spending exactly a day's budget every day lands on the weekly or monthly budget at the end of the period. Once a larger
 scope's spend is over its budget there is nothing left to share, so a day gets an even slice of the whole.
 
+### Ask Claude to suggest budgets
+
+Not sure what to enter? **Ask Claude about my plan**, on the welcome panel and in Settings under the budget fields,
+reads your usage history and opens a new chat in the Claude desktop app with a prompt already filled in. Nothing is sent
+until you read it and press Enter. The prompt holds your monthly totals and your last 30 days of estimated spend, so it
+shows Claude only what you see in the History window, and only once you send it. It asks Claude to find out which plan
+you're on, look up that plan's current official limits and estimate budgets in the same dollars this app shows. Plans
+don't publish limits in dollars, so those are estimates; an account with a clear monthly dollar limit gets that limit.
+
+Claude ends with a JSON block. Copy it and click **Paste** in Settings: the app checks it and asks before saving, and
+only the three budgets change. A 5-hour usage window can't be saved, because budgets are per day, week and month.
+Without the Claude desktop app, the button offers to copy the prompt and open claude.ai for you to paste it into.
+
 Elements with the `standard` color compare spend with **pace**: for a week or month, the budget times the share of the
 period that has gone by (days so far over days in the period, today counted whole); for a day, the day's budget.
 

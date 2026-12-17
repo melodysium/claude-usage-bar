@@ -59,8 +59,8 @@ yourself, but you are choosing to run software macOS couldn't vouch for. Read th
 or build it yourself instead.
 
 1. Download the zip from the release page. Optionally also download its `.sha256` file into the same folder and, using
-   the exact file names you downloaded, run `shasum -a 256 -c Claude-Usage-Bar-<version>-macos-universal.zip.sha256`;
-   it should print `OK`. This only catches a corrupted or incomplete download: the checksum comes from the same page as
+   the exact file names you downloaded, run `shasum -a 256 -c` followed by the `.sha256` file's name (for example
+   `shasum -a 256 -c Claude-Usage-Bar-0.1.0-macos-universal.zip.sha256`); it should print `OK`. This only catches a corrupted or incomplete download: the checksum comes from the same page as
    the zip, so it can't prove who made it. Safari unzips downloads and moves the zip to the Trash by default, so keep
    the zip (or turn off "Open safe files after downloading" in Safari's settings) if you want to check it.
 2. Unzip it and move `Claude Usage Bar.app` to `~/Applications` (create the folder if you don't have one), or anywhere

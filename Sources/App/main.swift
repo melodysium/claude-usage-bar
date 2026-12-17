@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var editorWindow: ElementEditorWindowController = ElementEditorWindowController(store: store,
                                                                   openBudget: { [unowned self] in self.settingsWindow.show(focusing: $0) })
     private lazy var welcomePanel = WelcomePanelController(store: store, actions: actions,
-                                                           askAboutPlan: { [unowned self] button, done in self.planHelper.start(button: button, done: done) }) { [weak self] scope in
+                                                           askAboutPlan: { [unowned self] button, before in self.planHelper.start(button: button, beforeHandover: before) }) { [weak self] scope in
         self?.settingsWindow.show(focusing: scope)
     }
     private lazy var aboutWindow = AboutWindowController(store: store)

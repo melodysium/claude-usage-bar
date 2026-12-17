@@ -8,7 +8,7 @@ final class WelcomePanelController: NSObject, NSWindowDelegate {
     private let actions: ConfigActions
     /// Opens Settings, with the field for one scope's budget focused when a preset needs it.
     private let openSettings: (Scope?) -> Void
-    /// Starts "Ask Claude about my plan" from the given button and says when the prompt has been handed over.
+    /// Starts "Ask Claude about my plan" from the given button; the closure runs just before the prompt is handed over.
     private let askAboutPlan: (NSButton, @escaping () -> Void) -> Void
     private var window: NSWindow?
 
@@ -118,10 +118,12 @@ final class WelcomePanelController: NSObject, NSWindowDelegate {
         finish(config: config, focusing: preset.fieldToFocus(budgets: config.settings.budgets), opensSettings: true)
     }
 
-    /// Uses the default elements, like closing the panel, and opens Settings, where the answer is pasted.
+    /// Uses the default elements, like closing the panel, and opens Settings (where the answer is pasted) just before
+    /// Claude opens. If the user chose something else or closed the panel while the history was being read, that choice
+    /// stands and only Claude opens.
     @objc private func askAboutPlanClicked(_ sender: NSButton) {
         askAboutPlan(sender) { [weak self] in
-            guard let self = self else { return }
+            guard let self = self, self.window?.isVisible == true else { return }
             self.finish(config: self.store.current, focusing: nil, opensSettings: true)
         }
     }

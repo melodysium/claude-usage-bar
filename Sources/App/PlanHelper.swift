@@ -11,9 +11,10 @@ final class PlanHelper {
 
     init(store: ConfigStore) { self.store = store }
 
-    /// Reads the history (it can take a few seconds on a large logs folder), then opens the prompt. `button` shows the
-    /// wait. `done` runs on the main thread once the prompt has been handed over, or the user cancelled the fallback.
-    func start(button: NSButton? = nil, done: (() -> Void)? = nil) {
+    /// Reads the history (it can take a few seconds on a large logs folder), then hands the prompt over. `button` shows
+    /// the wait. `beforeHandover` runs on the main thread just before the prompt is opened in Claude, so whatever it
+    /// puts on screen is already there and Claude ends up in front. It does not run when the user cancels the fallback.
+    func start(button: NSButton? = nil, beforeHandover: (() -> Void)? = nil) {
         guard !busy else { return }
         busy = true
         let title = button?.title
@@ -27,17 +28,21 @@ final class PlanHelper {
                 self.busy = false
                 button?.isEnabled = true
                 if let title = title { button?.title = title }
-                self.open(history: history)
-                done?()
+                self.open(history: history, beforeHandover: beforeHandover)
             }
         }
     }
 
-    private func open(history: UsageHistory) {
+    private func open(history: UsageHistory, beforeHandover: (() -> Void)?) {
         let prompt = PlanPrompt.make(history: history, settings: store.current.settings, now: Date(),
                                      calendar: Periods.calendar(timeZone: .autoupdatingCurrent))
         let link = PlanPrompt.link(for: prompt)
-        if NSWorkspace.shared.urlForApplication(toOpen: link) != nil, NSWorkspace.shared.open(link) { return }
+        if NSWorkspace.shared.urlForApplication(toOpen: link) != nil {
+            beforeHandover?()
+            if NSWorkspace.shared.open(link) { return }
+            copyAndOpenWeb(prompt)   // the app was there but would not open it: the user already saw Settings, so no question
+            return
+        }
 
         let alert = NSAlert()
         alert.messageText = "The Claude desktop app isn't available"
@@ -47,6 +52,11 @@ final class PlanHelper {
         alert.addButton(withTitle: "Cancel")
         bringToFront()
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        beforeHandover?()
+        copyAndOpenWeb(prompt)
+    }
+
+    private func copyAndOpenWeb(_ prompt: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)
         NSWorkspace.shared.open(PlanPrompt.fallbackURL)

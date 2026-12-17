@@ -24,6 +24,8 @@ func testPlanPrompt() {
     check(prompt.contains("monthly $100.00, weekly not set, daily not set"), "the prompt states the current budgets")
     check(prompt.contains("not the subscription price") && prompt.contains("5-hour window") && prompt.contains("do not ask me to confirm"),
           "the prompt carries the meaning of the numbers, the 5-hour window and when to skip confirming")
+    check(prompt.contains("keep its current value") && !prompt.contains("Use null for any budget"),
+          "the prompt tells Claude to keep a budget it cannot estimate, not to answer null (which would clear it)")
 
     // What the answer must look like: a configuration the Paste action accepts without touching anything but budgets.
     let block = jsonBlock(in: prompt)
@@ -53,12 +55,20 @@ func testPlanPrompt() {
     // The prompt stays bounded, however much history there is.
     var big = UsageHistory()
     big.updated = nowPoint
-    for back in 0..<800 { big.daily[cal.date(byAdding: .day, value: -back, to: day(jan20))!] = 999_999_999.99 }
+    for back in 0..<800 { big.daily[cal.date(byAdding: .day, value: -back, to: day(feb3))!] = 999_999_999.99 }
     let largest = PlanPrompt.make(history: big, settings: PortableSettings(budgets: Budgets(monthly: 999_999_999.99, weekly: 999_999_999.99, daily: 999_999_999.99)),
                                   now: nowPoint, calendar: cal)
     check(largest.count < PlanPrompt.maxCharacters, "the longest prompt (12 months, 30 busy days, huge amounts) fits the link limit")
-    check(largest.components(separatedBy: "2019-").count - 1 <= HistoryPoints.monthlyMaxCount + HistoryPoints.dailyCount,
-          "no more than 12 months and 30 days are listed")
+    let monthsLine = largest.components(separatedBy: "\n").first { $0.hasPrefix("Months:") } ?? ""
+    let daysLine = largest.components(separatedBy: "\n").first { $0.hasPrefix("Last 30 days") } ?? ""
+    func entries(_ line: String, _ pattern: String) -> Int { line.components(separatedBy: .init(charactersIn: ",")).filter { $0.range(of: pattern, options: .regularExpression) != nil }.count }
+    check(entries(monthsLine, "20[0-9][0-9]-[0-9][0-9] ") == HistoryPoints.monthlyMaxCount, "exactly 12 months are listed, however long the history")
+    check(entries(daysLine, "20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] ") == HistoryPoints.dailyCount, "exactly the last 30 days are listed when each had usage")
+
+    // The common defaults round-trip too (System default week start, one minute).
+    let plain = PlanPrompt.make(history: history, settings: PortableSettings(), now: nowPoint, calendar: cal)
+    check(ConfigCodec.parse(jsonBlock(in: plain) ?? "", current: current).config?.settings == PortableSettings(),
+          "the template for the default week start and refresh interval is accepted and unchanged")
 
     // The link round-trips the prompt.
     let url = PlanPrompt.link(for: prompt)

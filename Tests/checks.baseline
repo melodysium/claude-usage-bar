@@ -197,8 +197,10 @@
 1 every text element in a preset shows cents below $10
 1 every unknown key is a warning at its own path, with slashes escaped
 1 exact id
+1 exactly 12 months are listed, however long the history
 1 exactly on pace is orange
 1 exactly the budget is orange
+1 exactly the last 30 days are listed when each had usage
 1 false is not a budget either, although it reads as 0
 1 fixed colors do not depend on the spend
 1 folder found
@@ -385,6 +387,7 @@
 1 the prompt lists the days with usage
 1 the prompt says what day it is, in the calendar's zone
 1 the prompt states the current budgets
+1 the prompt tells Claude to keep a budget it cannot estimate, not to answer null (which would clear it)
 1 the random sequences reach both a full and an empty menu bar
 1 the round trip samples cover every element type
 1 the round trip samples cover every type and scope combination
@@ -397,6 +400,7 @@
 1 the string 1 is not version 1
 1 the summary carries the inputs and the time it was made for
 1 the summary: today with its budget, the month against its budget
+1 the template for the default week start and refresh interval is accepted and unchanged
 1 the template holds the current budgets, week start and refresh interval
 1 the template leaves the menu bar elements alone
 1 the traits table in the checks lists every element type

@@ -68,7 +68,7 @@ enum PlanPrompt {
         6. If you cannot estimate a budget reasonably, keep its current value from the JSON below. Pasting null clears a \
         budget that is set, so use null only if I ask you to clear one.
 
-        Give exactly one JSON code block in the shape below (in the same reply as your estimate, see step 4), and tell me \
+        Give exactly one JSON code block per reply, in the shape below (in the same reply as your estimate, see step 4), and tell me \
         to copy it, open Claude Usage Bar's \
         Settings and click Paste (the app checks that it is valid and asks me to confirm before replacing my settings). \
         Change only the budget values you decided on, to plain numbers in US dollars (0.01 to 1000000000), keep every \

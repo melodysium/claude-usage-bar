@@ -40,10 +40,14 @@ final class PlanHelper {
         if NSWorkspace.shared.urlForApplication(toOpen: link) != nil {
             beforeHandover?()
             if NSWorkspace.shared.open(link) { return }
-            copyAndOpenWeb(prompt)   // the app was there but would not open it: the user already saw Settings, so no question
+            // The app was there but would not open the link: ask like when it is missing (Settings is already open).
+            offerWeb(prompt, beforeHandover: nil)
             return
         }
+        offerWeb(prompt, beforeHandover: beforeHandover)
+    }
 
+    private func offerWeb(_ prompt: String, beforeHandover: (() -> Void)?) {
         let alert = NSAlert()
         alert.messageText = "The Claude desktop app isn't available"
         alert.informativeText = "Claude Usage Bar can fill the prompt in only in the Claude desktop app. "

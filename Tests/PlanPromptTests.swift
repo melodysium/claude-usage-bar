@@ -64,6 +64,9 @@ func testPlanPrompt() {
     func entries(_ line: String, _ pattern: String) -> Int { line.components(separatedBy: .init(charactersIn: ",")).filter { $0.range(of: pattern, options: .regularExpression) != nil }.count }
     check(entries(monthsLine, "20[0-9][0-9]-[0-9][0-9] ") == HistoryPoints.monthlyMaxCount, "exactly 12 months are listed, however long the history")
     check(entries(daysLine, "20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] ") == HistoryPoints.dailyCount, "exactly the last 30 days are listed when each had usage")
+    check(entries(monthsLine, "20[0-9][0-9]-[0-9][0-9] ") <= HistoryPoints.monthlyMaxCount
+          && entries(daysLine, "20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] ") <= HistoryPoints.dailyCount,
+          "no more than 12 months and 30 days are listed")
 
     // The common defaults round-trip too (System default week start, one minute).
     let plain = PlanPrompt.make(history: history, settings: PortableSettings(), now: nowPoint, calendar: cal)

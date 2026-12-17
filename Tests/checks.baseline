@@ -381,10 +381,12 @@
 1 the original line is first
 1 the others need their own scope's field
 1 the plan for a full import has a config and remembers its base
+1 the prompt asks for the JSON in the first reply, names the softest numbers and waits only when the plan is unclear
 1 the prompt carries the meaning of the numbers, the 5-hour window and when to skip confirming
 1 the prompt ends with one JSON block for the answer
 1 the prompt lists each month's total and marks the one in progress
 1 the prompt lists the days with usage
+1 the prompt no longer waits for a confirmation before giving the JSON
 1 the prompt says what day it is, in the calendar's zone
 1 the prompt states the current budgets
 1 the prompt tells Claude to keep a budget it cannot estimate, not to answer null (which would clear it)

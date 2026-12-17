@@ -24,6 +24,11 @@ func testPlanPrompt() {
     check(prompt.contains("monthly $100.00, weekly not set, daily not set"), "the prompt states the current budgets")
     check(prompt.contains("not the subscription price") && prompt.contains("5-hour window") && prompt.contains("do not ask me to confirm"),
           "the prompt carries the meaning of the numbers, the 5-hour window and when to skip confirming")
+    check(prompt.contains("in the same reply") && prompt.contains("complete JSON") && prompt.contains("softest")
+          && prompt.contains("paste the JSON as it is") && prompt.contains("unknown or ambiguous"),
+          "the prompt asks for the JSON in the first reply, names the softest numbers and waits only when the plan is unclear")
+    check(!prompt.contains("wait for me to confirm or adjust it before you give the final answer"),
+          "the prompt no longer waits for a confirmation before giving the JSON")
     check(prompt.contains("keep its current value") && !prompt.contains("Use null for any budget"),
           "the prompt tells Claude to keep a budget it cannot estimate, not to answer null (which would clear it)")
 

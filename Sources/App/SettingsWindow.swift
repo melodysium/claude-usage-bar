@@ -5,6 +5,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private let store: ConfigStore
     private let actions: ConfigActions
     private let editMenuBar: () -> Void
+    /// Starts "Ask Claude about my plan" from the given button, which shows the wait.
+    private let askAboutPlan: (NSButton) -> Void
     private var window: NSWindow?
     private let budgetScopes: [Scope] = [.month, .week, .day]
     private var budgetFields: [Scope: NSTextField] = [:]
@@ -22,10 +24,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return f
     }()
 
-    init(store: ConfigStore, actions: ConfigActions, editMenuBar: @escaping () -> Void) {
+    init(store: ConfigStore, actions: ConfigActions, editMenuBar: @escaping () -> Void,
+         askAboutPlan: @escaping (NSButton) -> Void) {
         self.store = store
         self.actions = actions
         self.editMenuBar = editMenuBar
+        self.askAboutPlan = askAboutPlan
         super.init()
         // An import, a reset or a preset changes the config from elsewhere; keep an open window truthful.
         NotificationCenter.default.addObserver(forName: ConfigStore.changed, object: nil, queue: .main) { [weak self] _ in
@@ -60,6 +64,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             + "A week or day with no budget of its own uses what is left of the next larger one. "
             + "Find your own plan usage at ",
             link: ("claude.ai/settings/usage", Settings.claudeUsageURL))
+
+        let askRow = NSStackView(views: [Self.button("Ask Claude about my plan", #selector(askAboutPlanClicked(_:)), self)])
+        let askNote = Self.note("Opens Claude with your usage history and a prompt that works out budgets for your plan. "
+                                + "When it answers with a JSON block, copy it and click Paste under Configuration.")
 
         weekStartPopup.addItems(withTitles: WeekStart.allCases.map { $0 == .locale ? "System default" : $0.rawValue.capitalized })
         weekStartPopup.target = self
@@ -102,6 +110,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
         let grid = NSGridView(views: budgetRows + [
             [NSGridCell.emptyContentView, budgetNote],
+            [NSGridCell.emptyContentView, askRow],
+            [NSGridCell.emptyContentView, askNote],
             [Self.label("Week starts on"), weekStartPopup],
             [Self.label("Refresh every"), refreshPopup],
             [Self.label("Menu bar"), editRow],
@@ -226,6 +236,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     // MARK: Configuration actions
 
     @objc private func editMenuBarClicked() { editMenuBar() }
+    @objc private func askAboutPlanClicked(_ sender: NSButton) { askAboutPlan(sender) }
+
     @objc private func importConfig() { actions.importFile(on: window) }
     @objc private func exportConfig() { actions.export(on: window) }
     @objc private func copyConfig() { actions.copy() }

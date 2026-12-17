@@ -8,11 +8,15 @@ final class WelcomePanelController: NSObject, NSWindowDelegate {
     private let actions: ConfigActions
     /// Opens Settings, with the field for one scope's budget focused when a preset needs it.
     private let openSettings: (Scope?) -> Void
+    /// Starts "Ask Claude about my plan" from the given button and says when the prompt has been handed over.
+    private let askAboutPlan: (NSButton, @escaping () -> Void) -> Void
     private var window: NSWindow?
 
-    init(store: ConfigStore, actions: ConfigActions, openSettings: @escaping (Scope?) -> Void) {
+    init(store: ConfigStore, actions: ConfigActions, askAboutPlan: @escaping (NSButton, @escaping () -> Void) -> Void,
+         openSettings: @escaping (Scope?) -> Void) {
         self.store = store
         self.actions = actions
+        self.askAboutPlan = askAboutPlan
         self.openSettings = openSettings
     }
 
@@ -60,6 +64,10 @@ final class WelcomePanelController: NSObject, NSWindowDelegate {
             b.tag = index
             rows.append(choice(button: b, note: preset.summary))
         }
+        rows.append(text("Not sure what budget to set?", bold: true))
+        rows.append(choice(button: "Ask Claude about my plan", action: #selector(askAboutPlanClicked(_:)),
+                           note: "Opens Claude with your usage history and a prompt that works out budgets for your plan. "
+                               + "Paste its answer in Settings."))
         rows.append(text("Or bring a configuration you exported before:", bold: true))
         rows.append(choice(button: "Import a configuration file…", action: #selector(importFile),
                            note: "You can also paste one later from Settings."))
@@ -108,6 +116,14 @@ final class WelcomePanelController: NSObject, NSWindowDelegate {
         let preset = Preset.all[sender.tag]
         let config = preset.applied(to: store.current)
         finish(config: config, focusing: preset.fieldToFocus(budgets: config.settings.budgets), opensSettings: true)
+    }
+
+    /// Uses the default elements, like closing the panel, and opens Settings, where the answer is pasted.
+    @objc private func askAboutPlanClicked(_ sender: NSButton) {
+        askAboutPlan(sender) { [weak self] in
+            guard let self = self else { return }
+            self.finish(config: self.store.current, focusing: nil, opensSettings: true)
+        }
     }
 
     @objc private func importFile() {

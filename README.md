@@ -29,8 +29,15 @@ settings, and an About window.
 
 ## Install
 
+**Building it yourself is the recommended way to install.** The maintainer hasn't bothered with an Apple Developer ID
+certificate or notarization yet, so a downloaded copy is blocked by macOS until you work around it (see
+[Download a release instead](#download-a-release-instead)). A copy you build on your own machine isn't downloaded, so
+macOS doesn't block it.
+
+### Build it yourself
+
 You need macOS 13+ and the Xcode command line tools (`xcode-select --install`). `build.sh` builds for
-the architecture of your shell (Apple Silicon or Intel).
+the architecture of your shell (Apple Silicon or Intel); `./build.sh --universal` builds one app for both.
 
 ```bash
 git clone https://github.com/melodysium/claude-usage-bar.git
@@ -42,6 +49,30 @@ open "build/Claude Usage Bar.app"
 Drag `Claude Usage Bar.app` into `~/Applications` if you want to keep it, then turn on
 **Settings… → Launch at login**. The app is only ad-hoc signed (it's built on your machine), so
 there's no Gatekeeper prompt when you build it yourself.
+
+### Download a release instead
+
+Each [release](https://github.com/melodysium/claude-usage-bar/releases) has a zip that runs on Apple Silicon and Intel
+Macs (macOS 13+) and a `.sha256` checksum file. The app in it is **ad-hoc signed only: it has no Apple Developer ID
+signature and isn't notarized**, so macOS Gatekeeper refuses to open it the first time. You can get past that
+yourself, but you are choosing to run software macOS couldn't vouch for. Read the source first if that matters to you,
+or build it yourself instead.
+
+1. Download the zip (and, to check it, the `.sha256` file next to it). In the folder you downloaded to, run
+   `shasum -a 256 -c Claude-Usage-Bar-*.sha256`; it should print `OK`.
+2. Unzip it and drag `Claude Usage Bar.app` into `~/Applications`.
+3. Open it. macOS says it can't verify the app; dismiss that message (choose **Done**, not Move to Trash).
+4. Allow it:
+   - **macOS 15 and later:** open **System Settings → Privacy & Security**, scroll to **Security**, and click
+     **Open Anyway** next to "Claude Usage Bar was blocked", then confirm with your password or Touch ID.
+     The button only appears for a while after the blocked attempt, so redo step 3 if it's gone.
+   - **macOS 13 and 14:** Control-click (right-click) the app, choose **Open**, then **Open** again.
+   - **Or from Terminal, on any version:** `xattr -dr com.apple.quarantine ~/Applications/"Claude Usage Bar.app"`
+     removes the "downloaded from the internet" flag, then open the app normally.
+
+You only do this once per download.
+
+### First launch
 
 On first launch a welcome panel offers the default, a few presets that need a budget (Settings then opens on the field
 to fill in) and importing a configuration file.
